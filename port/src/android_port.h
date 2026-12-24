@@ -1,11 +1,27 @@
 #pragma once
 // Glue between the Java app, the GLFW replacement and the engine.
 #include <functional>
+#include <string>
+#include <vector>
 void Port_Post( std::function<void()> fn );		// run on the engine thread at the next input poll
 void Port_PostButton( int id, bool down, std::function<void()> fn );	// same, but a quick tap lasts at least one poll
+void Port_PostTap( std::function<void()> fn );	// same, but forgotten when the engine was too busy to answer at once
 void Port_PostMove( double dx, double dy );		// look around; merged, the engine takes few events per poll
 void Port_SetWindow( struct ANativeWindow *w );
 void Port_SetAudioFocus( bool have );
-bool Port_InMenu();								// a menu, a loading screen: anything but play
-bool Port_CanOpenMenu();						// Esc would open the game's menu
 void Port_SetMenuCursor( float x, float y );	// 0..1 across the screen
+
+// menu.cpp: the gamepad in the game's menus, on the engine thread
+void Menu_Move( float dx, float dy );			// in screen heights
+void Menu_Step( int dx, int dy );				// to the next button
+void Menu_Scroll( int dy );
+
+// controls.cpp: the app's own controls; numbers as in controls.h
+void Port_UpdateControls();						// engine thread, once per input poll
+void Port_GetState( int *out );
+std::string Port_GetBag();
+bool Port_GetPicture( const std::string &name, std::vector<int> &out );	// false: not loaded yet, ask again
+void Port_Hold( int what, bool down );
+void Port_Do( int what, int a, int b );
+void Port_SetMove( float x, float y, int gait );
+void Port_SetLook( float x, float y );			// degrees per second

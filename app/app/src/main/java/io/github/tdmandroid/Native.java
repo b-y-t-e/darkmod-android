@@ -20,8 +20,16 @@ final class Native {
 
 	static native void setSurface(Surface surface);
 	static native void setAudioFocus(boolean have);
-	static native boolean inMenu();
-	static native void pause();
+
+	// the app's own controls, see Game
+	static native void state(int[] out);
+	static native byte[] bag();
+	static native int[] picture(String name);
+	static native void hold(int what, boolean down);
+	static native void act(int what, int a, int b);
+	static native void move(float x, float y, int gait);
+	static native void look(float yaw, float pitch);
+
 	static native void key(int glfwKey, boolean down);
 	static native void character(int codePoint);
 

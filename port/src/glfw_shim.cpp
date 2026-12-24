@@ -46,7 +46,7 @@ static std::condition_variable windowCv;
 static ANativeWindow *nextWindow, *curWindow;
 static bool windowChanged;
 
-enum class Ev { Call, Move, Press, Release };
+enum class Ev { Call, Tap, Move, Press, Release };
 struct Event { Ev type; int id; double dx, dy; std::function<void()> fn; };
 static std::mutex queueLock;
 static std::vector<Event> queue;
@@ -65,6 +65,10 @@ static bool padSeen, padTapped[GLFW_GAMEPAD_BUTTON_LAST + 1];
 void Port_Post( std::function<void()> fn ) {
 	std::lock_guard<std::mutex> l( queueLock );
 	queue.push_back( { Ev::Call, 0, 0, 0, std::move( fn ) } );
+}
+void Port_PostTap( std::function<void()> fn ) {
+	std::lock_guard<std::mutex> l( queueLock );
+	queue.push_back( { Ev::Tap, 0, 0, 0, std::move( fn ) } );
 }
 void Port_PostButton( int id, bool down, std::function<void()> fn ) {
 	std::lock_guard<std::mutex> l( queueLock );
@@ -267,17 +271,39 @@ GLFWmousebuttonfun glfwSetMouseButtonCallback( GLFWwindow *, GLFWmousebuttonfun 
 GLFWscrollfun glfwSetScrollCallback( GLFWwindow *, GLFWscrollfun f ) { scrollCb = f; return nullptr; }
 void glfwSetInputMode( GLFWwindow *, int, int ) {}
 int glfwRawMouseMotionSupported() { return GLFW_FALSE; }
-void glfwPollEvents() {
+// A button that is still held stays: the player waits for it.
+static void ForgetTaps( std::vector<Event> &events ) {
+	for ( size_t i = 0; i < events.size(); ) {
+		const auto press = events.begin() + i;
+		const auto release = std::find_if( press, events.end(), [&]( const Event &e ) { return e.type == Ev::Release && e.id == press->id; } );
+		if ( press->type == Ev::Press && release != events.end() ) {
+			events.erase( release );
+			events.erase( events.begin() + i );
+		} else if ( press->type == Ev::Tap ) events.erase( press );
+		else i++;
+	}
+}
+// Was the engine away, for example loading or saving, since it was asked last? A tap carried out so late would come as a surprise.
+static bool WasBusy() {
+	static std::chrono::steady_clock::time_point last;
+	const auto now = std::chrono::steady_clock::now(), before = last;
+	last = now;
+	return now - before > std::chrono::milliseconds( 500 );
+}
+// Returns early when the rest has to wait for the next poll.
+static void RunEvents() {
 	std::vector<Event> now;
 	{
 		std::lock_guard<std::mutex> l( queueLock );
 		now.swap( queue );
 	}
+	if ( WasBusy() ) ForgetTaps( now );
 	std::vector<int> pressed;
 	for ( size_t i = 0; i < now.size(); i++ ) {
 		Event &e = now[i];
-		if ( e.type == Ev::Release && std::find( pressed.begin(), pressed.end(), e.id ) != pressed.end() ) {
-			// pressed in this very poll: the engine would not notice, so leave the rest for the next one
+		// Released in the very poll it was pressed in: the engine would not notice. Two pressed in one poll: it loses both,
+		// because it reports a press by flipping one bit.
+		if ( e.type == Ev::Release ? std::find( pressed.begin(), pressed.end(), e.id ) != pressed.end() : e.type == Ev::Press && !pressed.empty() ) {
 			std::lock_guard<std::mutex> l( queueLock );
 			queue.insert( queue.begin(), std::make_move_iterator( now.begin() + i ), std::make_move_iterator( now.end() ) );
 			return;
@@ -286,6 +312,10 @@ void glfwPollEvents() {
 		if ( e.type == Ev::Move ) Input_MouseMove( e.dx, e.dy );
 		else e.fn();
 	}
+}
+void glfwPollEvents() {
+	RunEvents();
+	Port_UpdateControls();
 }
 int glfwJoystickIsGamepad( int id ) { std::lock_guard<std::mutex> l( padLock ); return id == GLFW_JOYSTICK_1 && padSeen; }
 int glfwGetGamepadState( int id, GLFWgamepadstate *s ) {

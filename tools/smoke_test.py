@@ -62,10 +62,13 @@ def finish(problem=None):
 
 w, h = sorted(map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1]), reverse=True)
 at = lambda x, y: f"{int(x * w)} {int(y * h)}"
-# same layout as TouchOverlay.java: dp from the right/bottom edge, negative from the left/top
-scale = min(int(re.findall(r"\d+", sh("wm density"))[-1]) / 160, h / 360, w / 640)
-button = lambda right, bottom: tap((-right * scale if right < 0 else w - right * scale) / w, (-bottom * scale if bottom < 0 else h - bottom * scale) / h)
 tap = lambda x, y: sh(f"input swipe {at(x, y)} {at(x, y)} 200")
+# the unit and the row of buttons on the pause screen, as in Painter.java
+unit = min(h / 360, w / 600, 1.35 * int(re.findall(r"\d+", sh("wm density"))[-1]) / 160)
+def pause_button(place):
+    sh("input keyevent KEYCODE_BACK")
+    time.sleep(1.5)
+    tap(.5 + place * 90 * unit / w, .42)
 sh(f"am force-stop {PKG}")
 subprocess.run([*adb, "logcat", "-c"])
 sets = " ".join(f"+set {s.replace('=', ' ', 1)}" for s in a.set)
@@ -76,16 +79,16 @@ if not wait_for("Switching to EFX", 90) and not wait_for("Initial counts", 5):
     finish("mission did not load")
 print(f"mission loaded in {time.time() - start:.0f} s")
 time.sleep(4)
-button(70, 150)                         # ATTACK starts the mission
+tap(.5, .5)                             # starts the mission
 time.sleep(4)
 sh(f"input swipe {at(.2, .75)} {at(.2, .6)} 1500")     # walk
 sh(f"input swipe {at(.5, .45)} {at(.62, .47)} 400")    # look
 shot("play")
 if a.saveload:
     n = len(log())
-    button(-110, -25)                   # SAVE
+    pause_button(1)                     # quick save
     time.sleep(4)
-    button(-160, -25)                   # LOAD
+    pause_button(0)                     # quick load
     if not wait_for("Initial counts", 60, n):
         finish("quick load did not finish")
     time.sleep(6)

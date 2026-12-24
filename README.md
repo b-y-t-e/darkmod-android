@@ -11,6 +11,7 @@ port/src/      warstwa Androida: okno i wejście (zamiast GLFW), OpenGL → Open
 port/shaderconv/  tłumaczenie shaderów gry na GLSL ES w trakcie działania
 port/cmake/    biblioteki zewnętrzne w wersjach, które podaje samo upstream
 app/           aplikacja: sterowanie dotykowe, klawiatura, pad, kopiowanie plików gry
+design/        makieta sterowania (HTML)
 tools/         skrypty
 ```
 
@@ -32,13 +33,21 @@ Ustawienia jakości na start są obniżone (rozdzielczość 60%, tekstury do 512
 
 ## Sterowanie
 
-Lewa część ekranu to gałka ruchu (wychylenie poza okrąg = bieg), reszta to rozglądanie się. W menu dotknięcie działa jak
-kliknięcie, a przycisk ABC otwiera klawiaturę. BLOCK to blok mieczem albo obracanie trzymanego przedmiotu.
-Przeciągnięcie palca z ATTACK, USE lub BLOCK obraca widok, więc można celować z naciśniętym przyciskiem.
-Strzałki WPN zmieniają broń i przewijają strony książek. Gest „wstecz” to Esc.
-Wyjście z gry do innej aplikacji otwiera menu gry. Przed dłuższą przerwą zapisz stan: Android może zamknąć aplikację w tle.
-Działają też klawiatura i pady – z domyślnymi klawiszami gry; przyciski na ekranie zakładają, że ich nie zmieniono.
-Użycie pada chowa przyciski do następnego dotknięcia ekranu. Mysz działa jak palec, nie obraca widoku bez wciśniętego przycisku.
+Pełną ściągę dla pada i dotyku oraz ustawienia (wielkość, układ dla leworęcznych, szybkość rozglądania) pokazuje w grze karta
+„Sterowanie”: ikona pada w menu gry i na ekranie pauzy.
+
+**Dotyk.** Lewa część ekranu to chodzenie: blisko środka skradanie, dalej chód, poza okręgiem bieg. Reszta ekranu to rozglądanie się,
+a dotknięcie podświetlonej rzeczy używa jej. Przyciski pojawiają się tylko wtedy, gdy mają sens, i mówią, co zrobią („Otwórz”, „Ogłusz”, „Wespnij się”).
+Dotknięcie przycisku broni wyjmuje ją lub chowa, przytrzymanie otwiera koło broni. Na pasku na dole są cztery przypięte przedmioty i torba;
+dotknięcie przedmiotu używa go (miksturę trzeba przytrzymać), a przeciągnięcie z torby na pasek przypina. Przy otwartym kole i torbie czas płynie dziesięć razy wolniej.
+Gest „wstecz” to pauza.
+
+**Pad.** Pady w układzie Xboksa działają od razu, przyciski na ekranie znikają do następnego dotknięcia. Na karcie „Sterowanie”
+otwartej padem można zmienić, co robi który przycisk, a w ustawieniach wrócić do układu pada z oryginalnej gry.
+W menu gry krzyżak przeskakuje między pozycjami, lewa gałka przesuwa kursor, A wybiera, a B cofa; w trakcie misji B wraca do gry.
+
+Działa też klawiatura z domyślnymi klawiszami gry (przedmiotu wybranego klawiszami nie widać na ekranie, wygodniej użyć torby). Mysz działa jak palec, nie obraca widoku bez wciśniętego przycisku.
+Wyjście z gry do innej aplikacji włącza pauzę. Przed dłuższą przerwą zapisz stan: Android może zamknąć aplikację w tle.
 
 ## Aktualizacja do nowej wersji gry
 
@@ -79,4 +88,7 @@ Błędy grafiki na konkretnym telefonie: `adb shell setprop debug.tdm.gl 1`, uru
 ## Licencje
 
 Silnik: GPL v3 (z dodatkowymi warunkami id Software, patrz `upstream/LICENSE.txt`), więc udostępniając APK, trzeba udostępnić też te źródła.
-Pliki gry mają osobną licencję (CC BY-NC-SA) i nie są częścią tego projektu.
+Pliki gry mają osobną licencję (CC BY-NC-SA 3.0) i nie są częścią tego projektu. Wyjątkiem są obrazki na przyciskach
+(`app/app/src/main/res/drawable-nodpi/`), zrobione z modeli i tekstur gry, więc obowiązuje je ta sama licencja:
+autorzy to The Dark Mod Team, a obrazków nie wolno używać komercyjnie.
+Czcionka Alegreya Sans: SIL Open Font License, patrz `app/app/src/main/assets/AlegreyaSans-OFL.txt`.

@@ -30,9 +30,10 @@ import java.nio.file.Files;
 public class MainActivity extends Activity implements SurfaceHolder.Callback {
 	private static final long ENGINE_STACK = 64L << 20;	// desktop builds rely on a large main-thread stack
 	private static boolean engineStarted;
+	private boolean backTaken;
 
 	private GameData data;
-	private final PadState pad = new PadState();
+	private PadState pad;
 	private final Handler handler = new Handler(Looper.getMainLooper());
 	private final Handler surfaceHandler = new Handler(Looper.getMainLooper());
 	private TouchOverlay overlay;
@@ -46,6 +47,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
 		data = new GameData(this);
 		if (engineStarted || data.ready()) {
 			showGame();
+			pad = new PadState(overlay.pad);
 			getSystemService(InputManager.class).registerInputDeviceListener(pad, null);
 		} else {
 			startActivity(new Intent(this, SetupActivity.class));
@@ -55,7 +57,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
 
 	@Override
 	protected void onDestroy() {
-		getSystemService(InputManager.class).unregisterInputDeviceListener(pad);
+		if (pad != null) getSystemService(InputManager.class).unregisterInputDeviceListener(pad);
 		super.onDestroy();
 	}
 
@@ -65,10 +67,9 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
 		if (focused) {
 			hideSystemBars();
 			if (engineStarted) takeAudioFocus();
-		} else {
+		} else if (overlay != null) {
 			pad.release();
-			if (overlay != null) overlay.hideKeyboard();
-			if (engineStarted) Native.pause();
+			overlay.pause();
 		}
 	}
 
@@ -81,7 +82,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
 				.setOnAudioFocusChangeListener(change -> {
 					if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) return;
 					Native.setAudioFocus(change > 0);
-					if (change < 0) Native.pause();
+					if (change < 0) overlay.pause();
 				}, handler)
 				.build();
 		Native.setAudioFocus(getSystemService(AudioManager.class).requestAudioFocus(audioFocus) != AudioManager.AUDIOFOCUS_REQUEST_DELAYED);
@@ -200,9 +201,11 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
 		if (!engineStarted) return super.dispatchKeyEvent(e);
 		boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
 		if (e.getAction() == KeyEvent.ACTION_MULTIPLE) return super.dispatchKeyEvent(e);
-		if ((e.isFromSource(InputDevice.SOURCE_GAMEPAD) || e.isFromSource(InputDevice.SOURCE_JOYSTICK)) && pad.key(e.getKeyCode(), down)) {
-			overlay.padUsed();
-			return true;
+		if ((e.isFromSource(InputDevice.SOURCE_GAMEPAD) || e.isFromSource(InputDevice.SOURCE_JOYSTICK)) && pad.key(e.getKeyCode() == KeyEvent.KEYCODE_BACK ? KeyEvent.KEYCODE_BUTTON_SELECT : e.getKeyCode(), down)) return true;		// some controllers call their Back button so
+		if (e.getKeyCode() == KeyEvent.KEYCODE_BACK || e.getKeyCode() == KeyEvent.KEYCODE_ESCAPE) {
+			boolean card = overlay.controls.guide || overlay.controls.game.is(Game.PAUSED);		// the app's own; otherwise Esc of a real keyboard is the game's
+			if (down && e.getRepeatCount() == 0) backTaken = (card || e.getKeyCode() == KeyEvent.KEYCODE_BACK) && overlay.controls.back();
+			if (backTaken) return true;
 		}
 		int key = Keys.glfw(e.getKeyCode()), ch = e.getUnicodeChar();
 		if (key == 0 && ch < 32) return super.dispatchKeyEvent(e);
@@ -214,10 +217,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
 	@Override
 	public boolean dispatchGenericMotionEvent(MotionEvent e) {
 		if (!engineStarted || !e.isFromSource(InputDevice.SOURCE_JOYSTICK)) return super.dispatchGenericMotionEvent(e);
-		if (e.getActionMasked() == MotionEvent.ACTION_MOVE) {
-			pad.motion(e);
-			if (Math.abs(e.getAxisValue(MotionEvent.AXIS_X)) + Math.abs(e.getAxisValue(MotionEvent.AXIS_Y)) > 0.5f) overlay.padUsed();
-		}
+		if (e.getActionMasked() == MotionEvent.ACTION_MOVE) pad.motion(e);
 		else if (e.getActionMasked() == MotionEvent.ACTION_CANCEL) pad.release();
 		return true;
 	}

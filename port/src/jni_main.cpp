@@ -13,6 +13,7 @@
 #include <vector>
 #include <GLFW/glfw3.h>
 #include "android_port.h"
+#include "controls.h"
 #include "glfw_input.h"
 
 int TDM_Main( int argc, const char **argv );
@@ -103,21 +104,8 @@ JNI( void, setSurface )( JNIEnv *env, jclass, jobject surface ) {
 	Port_SetWindow( surface ? ANativeWindow_fromSurface( env, surface ) : nullptr );
 }
 JNI( void, setAudioFocus )( JNIEnv *, jclass, jboolean have ) { Port_SetAudioFocus( have ); }
-JNI( jboolean, inMenu )( JNIEnv *, jclass ) { return Port_InMenu(); }
 JNI( void, key )( JNIEnv *, jclass, jint key, jboolean down ) {
 	Port_PostButton( key, down, [=] { Input_Key( key, down ? GLFW_PRESS : GLFW_RELEASE ); } );
-}
-// opens the menu, which stops the action
-JNI( void, pause )( JNIEnv *, jclass ) {
-	Port_Post( [] {
-		// two requests may come together, and a second Esc would close the menu again
-		static std::chrono::steady_clock::time_point sent;
-		auto now = std::chrono::steady_clock::now();
-		if ( !Port_CanOpenMenu() || now - sent < std::chrono::seconds( 1 ) ) return;
-		sent = now;
-		Input_Key( GLFW_KEY_ESCAPE, GLFW_PRESS );
-		Port_PostButton( GLFW_KEY_ESCAPE, false, [] { Input_Key( GLFW_KEY_ESCAPE, GLFW_RELEASE ); } );
-	} );
 }
 JNI( void, character )( JNIEnv *, jclass, jint c ) { Port_Post( [=] { Input_Char( c ); } ); }
 JNI( void, mouseMove )( JNIEnv *, jclass, jfloat dx, jfloat dy ) { Port_PostMove( dx, dy ); }
@@ -128,3 +116,31 @@ JNI( void, mouseButton )( JNIEnv *, jclass, jint b, jboolean down ) {
 JNI( void, scroll )( JNIEnv *, jclass, jfloat dy ) { Port_Post( [=] { Input_Scroll( dy ); } ); }
 JNI( void, padButton )( JNIEnv *, jclass, jint b, jboolean down ) { Input_PadButton( b, down ); }
 JNI( void, padAxis )( JNIEnv *, jclass, jint a, jfloat v ) { Input_PadAxis( a, v ); }
+
+JNI( void, state )( JNIEnv *env, jclass, jintArray out ) {
+	int now[GS_COUNT];
+	Port_GetState( now );
+	env->SetIntArrayRegion( out, 0, GS_COUNT, now );
+}
+// bytes, because the game does not use Unicode
+JNI( jbyteArray, bag )( JNIEnv *env, jclass ) {
+	const std::string s = Port_GetBag();
+	jbyteArray a = env->NewByteArray( (jsize)s.size() );
+	env->SetByteArrayRegion( a, 0, (jsize)s.size(), (const jbyte *)s.data() );
+	return a;
+}
+// width, height, pixels; null while loading, shorter than two when there is no such picture
+JNI( jintArray, picture )( JNIEnv *env, jclass, jstring name ) {
+	const char *c = env->GetStringUTFChars( name, nullptr );
+	const std::string s = c;
+	env->ReleaseStringUTFChars( name, c );
+	std::vector<int> pixels;
+	if ( !Port_GetPicture( s, pixels ) ) return nullptr;
+	jintArray a = env->NewIntArray( (jsize)pixels.size() );
+	env->SetIntArrayRegion( a, 0, (jsize)pixels.size(), pixels.data() );
+	return a;
+}
+JNI( void, hold )( JNIEnv *, jclass, jint what, jboolean down ) { Port_Hold( what, down ); }
+JNI( void, act )( JNIEnv *, jclass, jint what, jint a, jint b ) { Port_Do( what, a, b ); }
+JNI( void, move )( JNIEnv *, jclass, jfloat x, jfloat y, jint gait ) { Port_SetMove( x, y, gait ); }
+JNI( void, look )( JNIEnv *, jclass, jfloat x, jfloat y ) { Port_SetLook( x, y ); }
