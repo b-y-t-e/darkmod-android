@@ -40,9 +40,15 @@ final class PadControls {
 	private boolean toEngine() { return !c.guide && game.is(Game.PLAY) && !game.is(Game.PAUSED) && (prefs.padOriginal || game.is(Game.CINEMATIC)); }
 	private boolean inMenu() { return !c.guide && !game.is(Game.PLAY); }
 
+	private void used() {
+		if (c.padUsed) return;
+		c.padUsed = true;
+		c.touch();		// the touch buttons give way to the gamepad's prompts
+	}
+
 	void button(int b, boolean press) {
 		if (press && (raw[b] || down[b])) return;		// Android repeats a button that is held
-		if (press) c.padUsed = true;
+		if (press) used();
 		if (press ? toEngine() && !(prefs.padOriginal && b == START && game.is(Game.PLAY)) : raw[b]) {
 			raw[b] = press;
 			Native.padButton(b, press);
@@ -57,7 +63,7 @@ final class PadControls {
 
 	void axis(int a, float value) {
 		axes[a] = value;
-		if (Math.abs(value) > 0.25f) c.padUsed = true;
+		if (Math.abs(value) > 0.25f) used();
 		if (a >= 4) {
 			int b = a == 4 ? LT : RT;
 			if (value > 0.4f && !down[b] && !toEngine()) button(b, true);

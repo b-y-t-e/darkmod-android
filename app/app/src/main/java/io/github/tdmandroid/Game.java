@@ -20,7 +20,7 @@ final class Game {
 	static final int HOLD_ATTACK = 0, HOLD_BLOCK = 1, HOLD_JUMP = 2, HOLD_CROUCH = 3, HOLD_FROB = 4;
 	static final int DO_WEAPON = 0, DO_USE = 1, DO_DROP_ITEM = 2, DO_THROW = 3, DO_ITEM_DOWN = 4, DO_ITEM_UP = 5, DO_CROUCH = 6, DO_DIVE = 7, DO_LEAN = 8, DO_PAGE = 9, DO_CLOSE = 10,
 		DO_OBJECTIVES = 11, DO_DROP = 12, DO_EQUIP = 13, DO_SAVE = 14, DO_LOAD = 15, DO_PAUSE = 16, DO_SLOW = 17, DO_LAYOUT = 18,
-		DO_MENU_MOVE = 19, DO_MENU_STEP = 20, DO_MENU_SCROLL = 21, DO_DISTANCE = 22, DO_KEEP = 23, DO_AWAY = 24, DO_LET_GO = 25, DO_FROB = 26;
+		DO_MENU_MOVE = 19, DO_MENU_STEP = 20, DO_MENU_SCROLL = 21, DO_DISTANCE = 22, DO_KEEP = 23, DO_AWAY = 24, DO_LET_GO = 25, DO_FROB = 26, DO_CALL_OFF = 27;
 	private static final int COUNT = 17;
 
 	/** Something in the bag, or a weapon. */

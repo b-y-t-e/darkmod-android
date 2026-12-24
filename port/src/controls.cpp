@@ -133,6 +133,24 @@ void Port_Hold( int what, bool down ) {
 	Port_PostButton( BUTTON_HOLD + what, down, [=] { HoldKey( what, down ); } );
 }
 
+// The bow is lowered by blocking while it is drawn. Its script has to see that before the attack button is let go, so the time
+// is the game's: it does not pass while the engine stands still.
+static int calledOff;			// when that began, 0 when it is not going on
+static void CallOff() {
+	if ( !heldKey[HOLD_ATTACK] ) return;
+	HoldKey( HOLD_BLOCK, true );
+	calledOff = gameLocal.time;
+}
+static void FinishCallOff( bool playing ) {
+	if ( !calledOff ) return;
+	const int ms = gameLocal.time - calledOff;
+	const bool over = !playing || ms < 0;		// a menu was opened, or a save was loaded
+	if ( over || ms >= 120 ) HoldKey( HOLD_ATTACK, false );
+	if ( !over && ms < 200 ) return;
+	HoldKey( HOLD_BLOCK, false );
+	calledOff = 0;
+}
+
 void Port_SetMove( float x, float y, int newGait ) { Port_Post( [=] { moveX = x; moveY = y; gait = newGait; } ); }
 void Port_SetLook( float x, float y ) { Port_Post( [=] { lookX = x; lookY = y; } ); }
 
@@ -629,6 +647,7 @@ static void Do( int what, int a, int b ) {
 	switch ( a ? what == ACT_ITEM_UP ? what : -1 : what ) {		// a button let go counts always, also during a pause
 		case ACT_LEAN: leanWanted = 0; return;
 		case ACT_DIVE: p->m_CrouchIntent = false; return;
+		case ACT_CALL_OFF: CallOff(); return;
 		case ACT_ITEM_UP:
 			if ( !usedItem || a != usedItem ) return;
 			usedItem = 0;
@@ -681,6 +700,7 @@ void Port_Do( int what, int a, int b ) {
 	if ( what == ACT_ITEM_DOWN || what == ACT_ITEM_UP ) Port_PostButton( BUTTON_ITEM, what == ACT_ITEM_DOWN, work );
 	else if ( what == ACT_DIVE ) Port_PostButton( BUTTON_DIVE, a != 0, work );
 	else if ( what == ACT_FROB ) Port_PostButton( BUTTON_HOLD + HOLD_FROB, true, work );		// let go with Port_Hold()
+	else if ( what == ACT_CALL_OFF ) Port_PostButton( BUTTON_HOLD + HOLD_ATTACK, false, work );
 	else if ( IsTap( what, a ) ) Port_PostTap( work );
 	else Port_Post( work );
 }
@@ -800,6 +820,7 @@ static void Look( idPlayer *p ) {
 	}
 }
 
+bool Port_Loading() { return sessLocal.insideExecuteMapChange; }
 void Port_UpdateControls() {
 	if ( !common->IsInitialized() ) return;
 	LoadPicture();
@@ -811,6 +832,7 @@ void Port_UpdateControls() {
 		if ( ownLayout ) Replace( !menu );
 	}
 	if ( ownLayout ) Steer( playing ? p : nullptr );
+	FinishCallOff( playing );
 	if ( playing ) {
 		Lean( p );
 		if ( ownLayout ) ReachMine( p );

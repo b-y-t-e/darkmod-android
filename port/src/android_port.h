@@ -18,6 +18,7 @@ void Menu_Scroll( int dy );
 
 // controls.cpp: the app's own controls; numbers as in controls.h
 void Port_UpdateControls();						// engine thread, once per input poll
+bool Port_Loading();								// a mission is being loaded; engine thread
 void Port_GetState( int *out );
 std::string Port_GetBag();
 bool Port_GetPicture( const std::string &name, std::vector<int> &out );	// false: not loaded yet, ask again

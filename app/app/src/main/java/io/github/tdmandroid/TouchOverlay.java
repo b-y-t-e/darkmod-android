@@ -134,13 +134,13 @@ final class TouchOverlay extends View {
 		lastTouch = SystemClock.uptimeMillis();
 		switch (e.getActionMasked()) {
 			case MotionEvent.ACTION_DOWN:
+			case MotionEvent.ACTION_POINTER_DOWN: {
 				if (controls.padUsed) {
 					controls.padUsed = false;
 					pad.releaseAll();
 					controls.touch();
 					if (!onGameMenu(e.getX(i), e.getY(i))) break;		// the first touch only brings the buttons back
 				}
-			case MotionEvent.ACTION_POINTER_DOWN: {
 				up(id, true);
 				Finger f = new Finger(e.getX(i), e.getY(i));
 				fingers.put(id, f);

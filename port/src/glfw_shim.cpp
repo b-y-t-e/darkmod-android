@@ -279,16 +279,19 @@ static void ForgetTaps( std::vector<Event> &events ) {
 		if ( press->type == Ev::Press && release != events.end() ) {
 			events.erase( release );
 			events.erase( events.begin() + i );
-		} else if ( press->type == Ev::Tap ) events.erase( press );
+		} else if ( press->type == Ev::Tap || press->type == Ev::Move ) events.erase( press );
 		else i++;
 	}
 }
-// Was the engine away, for example loading or saving, since it was asked last? A tap carried out so late would come as a surprise.
+// Was the engine away, for example loading or saving, since it was asked last? A tap or a turn carried out so late would come as a surprise.
 static bool WasBusy() {
 	static std::chrono::steady_clock::time_point last;
+	static bool loading;
 	const auto now = std::chrono::steady_clock::now(), before = last;
+	const bool wasLoading = loading;
 	last = now;
-	return now - before > std::chrono::milliseconds( 500 );
+	loading = Port_Loading();		// a fast phone needs less than that for a quick load
+	return loading || wasLoading || now - before > std::chrono::milliseconds( 500 );
 }
 // Returns early when the rest has to wait for the next poll.
 static void RunEvents() {

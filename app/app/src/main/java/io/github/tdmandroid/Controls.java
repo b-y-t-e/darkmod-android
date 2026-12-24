@@ -425,12 +425,9 @@ final class Controls {
 		if (sword) actions[BLOCK] = hold(image(R.drawable.fig_block, text(R.string.block)), Game.HOLD_BLOCK);
 	}
 
-	/** The bow is lowered by blocking while it is drawn; its script looks at the buttons about sixty times a second. */
 	private void callOff() {
 		say(text(R.string.say_shot_off));
-		Native.hold(Game.HOLD_BLOCK, true);
-		later(120, () -> Native.hold(Game.HOLD_ATTACK, false));
-		later(200, () -> Native.hold(Game.HOLD_BLOCK, false));
+		Native.act(Game.DO_CALL_OFF, 0, 0);
 	}
 
 	/** The weapon the button takes out: the last one, or the first that can be used. */
