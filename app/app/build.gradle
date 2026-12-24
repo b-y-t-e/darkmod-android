@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' }
+
+def upstream = { String... args ->
+	providers.exec { commandLine(['git', '-C', "$rootDir/../upstream"] + args.toList()) }.standardOutput.asText.get().trim()
+}
+
+// "TDM 2.14" from upstream's own version macro, shown on the first screen
+def engineVersion = (file("$rootDir/../upstream/framework/Licensee.h").text =~ /ENGINE_VERSION\s+"([^"]+)"/)[0][1]
+
+android {
+	namespace 'io.github.tdmandroid'
+	compileSdk 36
+	defaultConfig {
+		applicationId 'io.github.tdmandroid'
+		minSdk 26
+		targetSdk 36
+		versionCode 1
+		resValue 'string', 'engine_version', engineVersion
+		versionName "0.1-" + upstream('rev-parse', '--short', 'HEAD')
+	}
+	buildTypes {
+		// signed with the local debug key so that the APK installs directly
+		release { minifyEnabled false; signingConfig signingConfigs.debug }
+	}
+	compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

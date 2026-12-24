@@ -1,0 +1,11 @@
+/build/
+/dist/
+/app/.gradle/
+/app/build/
+/app/app/build/
+/app/local.properties
+/app/app/src/main/jniLibs/
+__pycache__/
+
+# mTiles workspace state
+.mtiles/

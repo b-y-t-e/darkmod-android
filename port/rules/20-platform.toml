@@ -1,0 +1,132 @@
+# CPU, C library and process differences between desktop Linux and Android.
+
+[[rule]]
+name = "C++ standard flag only for C++ files"
+why = "clang rejects -std=c++NN for .c files; C++17 also gives std::filesystem"
+files = ["CMakeLists.txt"]
+regex = '^(\s+)-std=c\+\+1\d$'
+replace = '\1$<$<COMPILE_LANGUAGE:CXX>:-std=c++17>'
+
+[[rule]]
+name = "C++17 in CMake"
+why = "same as above"
+files = ["CMakeLists.txt"]
+regex = 'set\(CMAKE_CXX_STANDARD 1\d\)'
+replace = 'set(CMAKE_CXX_STANDARD 17)'
+
+[[rule]]
+name = "std::filesystem"
+why = "the NDK no longer ships experimental/filesystem"
+files = ["idlib/StdFilesystem.cpp"]
+regex = '#include <experimental/filesystem>\n\tnamespace stdfsys = std::experimental::filesystem::v1;'
+replace = '#include <filesystem>\n\tnamespace stdfsys = std::filesystem;'
+fixed_if = '^#else\n(.*\n)?\s*#include <filesystem>|\A(?![\s\S]*experimental/filesystem)'
+
+[[rule]]
+name = "no AVX code on Android"
+why = "on ARM only SSE is translated to NEON; on x86 emulators SSSE3 is enough and clang rejects the FMA code"
+files = ["idlib/math/Simd_AVX.cpp", "idlib/math/Simd_AVX2.cpp"]
+find = "#ifdef ENABLE_SSE_PROCESSORS"
+replace = "#if defined(ENABLE_SSE_PROCESSORS) && !defined(__ANDROID__)"
+min = 2
+
+[[rule]]
+name = "no AVX selection on Android"
+why = "matches the rule above"
+files = ["idlib/math/Simd.cpp"]
+regex = '(\t\} else if \( upToAVX2 [\s\S]*?new idSIMD_AVX;\n)'
+replace = '#ifndef __ANDROID__\n\1#endif\n'
+
+[[rule]]
+name = "tiny numbers count as zero"
+why = "the engine asks every thread for this, but only knows the x86 switch; on ARM leftovers of a movement never quite end"
+files = ["sys/sys_cpu.cpp"]
+find = "void Sys_FPU_SetFTZ( bool enable ) {"
+replace = "void Sys_FPU_SetFTZ( bool enable ) {\n#ifdef __aarch64__\n\tuint64_t fpcr;\n\t__asm__ __volatile__( \"mrs %0, fpcr\" : \"=r\"( fpcr ) );\n\tfpcr = enable ? fpcr | ( 1 << 24 ) : fpcr & ~(uint64_t)( 1 << 24 );\n\t__asm__ __volatile__( \"msr fpcr, %0\" : : \"r\"( fpcr ) );\n#endif"
+
+[[rule]]
+name = "executable path"
+why = "/proc/PID/exe is Android's app_process, the game needs its data folder"
+files = ["sys/posix/platform_linux.cpp"]
+find = "len = readlink( linkpath.c_str(), buf, sizeof( buf ) );"
+replace = "{ extern int Android_ExePath( char *buf, int size ); len = Android_ExePath( buf, sizeof( buf ) ); }"
+
+[[rule]]
+name = "entry point"
+why = "the app calls the engine's main() from its own thread"
+files = ["sys/posix/platform_linux.cpp"]
+regex = '^int main\( int argc, const char\*\* argv \)'
+replace = 'int TDM_Main( int argc, const char** argv )'
+
+[[rule]]
+name = "no signal handlers"
+why = "after a crash the engine tries to quit normally and crashes again; Android's own handler logs the stack"
+files = ["sys/posix/posix_signal.cpp"]
+regex = 'void Posix_InitSigs\( ?\) \{'
+replace = 'void Posix_InitSigs() {\n\treturn;'
+
+[[rule]]
+name = "long /proc/cpuinfo"
+why = "phones with many cores report more than the 4096 bytes the engine reads, and it then parses past the buffer"
+files = ["sys/posix/platform_linux.cpp"]
+find = "len = read( fd, buf, 4096 );"
+replace = "len = read( fd, buf, 4095 );\n\twhile ( len > 0 && buf[len - 1] != '\\n' ) len--;\n\tbuf[len > 0 ? len : 0] = '\\0';"
+min = 2
+
+[[rule]]
+name = "CPU clock is measured"
+why = "ARM kernels report no frequency and x86 emulators sometimes report 0, which crashes the job threads with a division by zero"
+files = ["sys/posix/platform_linux.cpp"]
+find = 'if( !idStr::Cmpn( buf + pos, "cpu MHz", 7 ) )'
+replace = 'if( false )'
+
+[[rule]]
+name = "free disk space"
+why = "the engine refuses to save when the disk is full, but on Linux it never looks and leaves cut-off saves"
+files = ["sys/posix/posix_main.cpp"]
+regex = 'common->DPrintf\( "TODO: Sys_GetDriveFreeSpace\\n" \);\n\treturn 1000 \* 1024;'
+replace = 'extern int Android_FreeSpaceMB( const char *path );\n\treturn Android_FreeSpaceMB( path );'
+
+[[rule]]
+name = "thread stack size"
+why = "Android threads get 1 MB, desktop ones 8 to 16 MB; game logic and the renderer front end run on such threads"
+files = ["idlib/sys/posix/posix_thread.cpp"]
+find = "pthread_attr_init( &attr );"
+replace = "pthread_attr_init( &attr );\n\tpthread_attr_setstacksize( &attr, 16 << 20 );"
+
+[[rule]]
+name = "job queue order, writer"
+why = "ARM may show another thread the new counter before the entry it announces; x86 never does"
+files = ["idlib/ParallelJobList.cpp"]
+regex = '^(\t+)(firstJobList|lastJobList)\+\+;$'
+replace = '\1__sync_synchronize();\n\1\2++;'
+min = 2
+
+[[rule]]
+name = "job queue order, reader"
+why = "same as above"
+files = ["idlib/ParallelJobList.cpp"]
+find = "if ( numJobLists < MAX_JOBLISTS && firstJobList < lastJobList ) {"
+replace = "if ( numJobLists < MAX_JOBLISTS && firstJobList < lastJobList ) {\n\t\t\t__sync_synchronize();"
+
+[[rule]]
+name = "long stay in the background"
+why = "after 36 minutes the time difference overflows, game time jumps back and the menu stops responding"
+files = ["framework/Common.cpp"]
+find = "int deltaTime = currFrameAstroTime - lastFrameAstroTime;"
+replace = "int deltaTime = (int)Min( currFrameAstroTime - lastFrameAstroTime, (int64_t)1000000 );"
+
+[[rule]]
+name = "steady clock"
+why = "the phone's clock may be set back by the network, which would freeze the game"
+files = ["sys/posix/posix_main.cpp"]
+find = "gettimeofday(&tp, NULL);"
+replace = "extern void Android_GetTime( struct timeval * );\n\tAndroid_GetTime(&tp);"
+min = 2
+
+[[rule]]
+name = "sleep under the FPS limit"
+why = "the engine waits for the next frame in a busy loop, which heats the phone and drains the battery"
+files = ["framework/Common.cpp"]
+find = "//note: this is busy-wait loop"
+replace = "if ( lastFrameAstroTime + minDeltaTime - currFrameAstroTime > 2000 )\n\t\t\t\t\tstd::this_thread::sleep_for( std::chrono::microseconds( lastFrameAstroTime + minDeltaTime - currFrameAstroTime - 1500 ) );"

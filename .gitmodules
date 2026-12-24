@@ -1,0 +1,4 @@
+[submodule "upstream"]
+	path = upstream
+	url = https://github.com/stgatilov/darkmod_src
+	branch = release214

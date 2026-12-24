@@ -1,0 +1,19 @@
+<resources>
+	<string name="setup_title">Potrzebne są pliki gry</string>
+	<string name="setup_text">Aplikacja zawiera sam silnik. Wskaż folder z zainstalowaną grą The Dark Mod (%1$s, około 5 GB). Pliki zostaną skopiowane do:\n%2$s</string>
+	<string name="setup_again">Pliki gry są na miejscu. Aby wgrać je ponownie, wskaż folder z The Dark Mod (%1$s). Pobrane misje, ustawienia i zapisy zostaną. Uruchomiona gra zostanie zamknięta, więc najpierw zapisz jej stan.</string>
+	<string name="setup_interrupted">Ostatnie kopiowanie zostało przerwane, więc gra jeszcze się nie uruchomi. Wskaż ponownie ten sam folder, a kopiowanie zostanie dokończone. Ustawienia i zapisy są bezpieczne.</string>
+	<string name="setup_pick">Wybierz folder</string>
+	<string name="setup_copying">Kopiowanie: %1$s\n%2$d z %3$d MB\nNie zamykaj tego ekranu.</string>
+	<string name="setup_start">Uruchom grę</string>
+	<string name="setup_stopped">Gra zatrzymała się z powodu błędu</string>
+	<string name="setup_version">Pliki gry na tym urządzeniu pochodzą z %1$s, a aplikacja wymaga %2$s. Wskaż folder z nowszą wersją. Pobrane misje i zapisy pozostaną, ale stary zapis gra może wczytać tylko od początku misji.</string>
+	<string name="setup_incomplete">Skopiowana gra jest niekompletna: brakuje pliku %1$s albo jest uszkodzony. Skopiuj całą grę na urządzenie jeszcze raz i ponownie wskaż folder.</string>
+	<string name="setup_no_space">Za mało wolnego miejsca: potrzeba %1$d MB, dostępne %2$d MB.</string>
+	<string name="setup_no_picker">Na tym urządzeniu nie ma okna wyboru folderu. Skopiuj pliki przez USB, jak opisano w README.</string>
+	<string name="shortcut_import">Importuj pliki gry</string>
+	<string name="setup_wrong">W tym folderze nie ma pliku tdm_base01.pk4. Wskaż folder, w którym jest zainstalowany The Dark Mod.</string>
+	<string name="setup_other_version">W tym folderze jest %1$s, a aplikacja wymaga %2$s. Zaktualizuj grę na PC, skopiuj ją na urządzenie jeszcze raz i wskaż ten folder.</string>
+	<string name="setup_newer_version">W tym folderze jest %1$s, a aplikacja jest dla %2$s. Zainstaluj nowszą wersję aplikacji albo wskaż folder z %2$s.</string>
+	<string name="setup_failed">Kopiowanie nie powiodło się: %1$s</string>
+</resources>

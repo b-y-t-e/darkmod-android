@@ -1,0 +1,126 @@
+package io.github.tdmandroid;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+/**
+ * Imports the game files, and shows why the engine stopped if it did. Opened by MainActivity when
+ * files are needed and by the "import" shortcut of the app icon. Lives in its own process, because
+ * the engine's process ends whenever the game does.
+ */
+public class SetupActivity extends Activity {
+	static final String ERROR = "error";
+	private static final int PICK_FOLDER = 1;
+	private static GameData.Import job;
+
+	private GameData data;
+	private TextView title, text;
+	private Button pick, start;
+
+	@Override
+	protected void onCreate(Bundle state) {
+		super.onCreate(state);
+		getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+		data = new GameData(this);
+		int pad = (int) (24 * getResources().getDisplayMetrics().density);
+		LinearLayout box = new LinearLayout(this);
+		box.setOrientation(LinearLayout.VERTICAL);
+		box.setGravity(Gravity.CENTER);
+		box.setPadding(pad, pad, pad, pad);
+		title = new TextView(this);
+		title.setText(R.string.setup_title);
+		title.setTextSize(24);
+		title.setGravity(Gravity.CENTER);
+		text = new TextView(this);
+		text.setTextSize(16);
+		text.setGravity(Gravity.CENTER);
+		text.setPadding(0, pad / 2, 0, pad);
+		pick = button(R.string.setup_pick, v -> {
+			Intent choose = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+			choose.putExtra("android.content.extra.SHOW_ADVANCED", true);	// Android 8 and 9 otherwise hide the phone's own storage
+			try { startActivityForResult(choose, PICK_FOLDER); }
+			catch (ActivityNotFoundException e) { text.setText(R.string.setup_no_picker); }
+		});
+		start = button(R.string.setup_start, v -> play());
+		LinearLayout row = new LinearLayout(this);
+		row.setGravity(Gravity.CENTER);
+		row.addView(pick);
+		row.addView(start);
+		box.addView(title);
+		box.addView(text);
+		box.addView(row);
+		ScrollView page = new ScrollView(this);		// a large system font may not fit a phone held sideways
+		page.setFillViewport(true);
+		page.addView(box);
+		setContentView(page);
+		show();
+	}
+
+	@Override
+	protected void onNewIntent(Intent intent) {
+		super.onNewIntent(intent);
+		setIntent(intent);
+		if (job == null) show();
+	}
+
+	private void show() {
+		title.setText(data.ready() ? R.string.shortcut_import : R.string.setup_title);
+		String error = getIntent().getStringExtra(ERROR), old = data.importedFor();
+		if (error != null) {
+			title.setText(R.string.setup_stopped);
+			text.setText(error.trim());
+		}
+		else if (data.present() && old != null && !old.equals(data.engineVersion())) text.setText(getString(R.string.setup_version, old, data.engineVersion()));
+		else if (data.interrupted()) text.setText(R.string.setup_interrupted);
+		else if (data.ready()) text.setText(getString(R.string.setup_again, data.engineVersion()));
+		else text.setText(getString(R.string.setup_text, data.engineVersion(), data.dir()));
+		refresh();
+	}
+
+	private Button button(int label, View.OnClickListener action) {
+		Button b = new Button(this);
+		b.setText(label);
+		b.setOnClickListener(action);
+		return b;
+	}
+
+	/** Follows a running import, also one started before this screen was reopened. */
+	private void refresh() {
+		if (isDestroyed()) return;		// the result belongs to the screen that is still there
+		boolean busy = job != null && job.isAlive();
+		pick.setEnabled(!busy);
+		start.setVisibility(!busy && data.ready() ? View.VISIBLE : View.GONE);
+		if (busy) {
+			text.setText(getString(R.string.setup_copying, job.file, job.copied >> 20, job.total >> 20));
+			text.postDelayed(this::refresh, 300);
+		} else if (job != null) {
+			String error = job.error;
+			job = null;
+			if (error != null) text.setText(error);
+			else if (!isFinishing()) play();
+		}
+	}
+
+	private void play() {
+		startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+		finish();
+	}
+
+	@Override
+	protected void onActivityResult(int request, int result, Intent intent) {
+		super.onActivityResult(request, result, intent);
+		if (request != PICK_FOLDER || result != RESULT_OK || intent == null || intent.getData() == null || job != null) return;
+		job = new GameData.Import(data, intent.getData());
+		job.start();
+		refresh();
+	}
+}

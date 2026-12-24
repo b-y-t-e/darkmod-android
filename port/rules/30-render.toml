@@ -1,0 +1,16 @@
+# Renderer: only the place where GL functions are looked up changes. Everything
+# that differs between desktop GL and GLES is handled behind that lookup.
+
+[[rule]]
+name = "GL functions come from the port"
+why = "Android has no libGL.so"
+files = ["renderer/backend/qgl/qgl.cpp"]
+find = "bool GLok = gladLoadGL();"
+replace = "extern void *Android_GLGetProc( const char *name );\n\tbool GLok = gladLoadGLLoader( Android_GLGetProc );"
+
+[[rule]]
+name = "keep at least one mip level"
+why = "a DDS file larger than the texture size limit but without smaller levels lost its only level and turned black"
+files = ["renderer/resources/Image_load.cpp"]
+find = "if ( uw > uploadWidth || uh > uploadHeight ) {"
+replace = "if ( i < numMipmaps - 1 && ( uw > uploadWidth || uh > uploadHeight ) ) {"

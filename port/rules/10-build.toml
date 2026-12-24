@@ -1,0 +1,39 @@
+# Build system: the engine becomes a shared library that the Android app loads.
+
+[[rule]]
+name = "engine as shared library"
+why = "Android apps load native code from a .so, not an executable"
+files = ["CMakeLists.txt"]
+find = "add_executable(TheDarkMod)"
+replace = "add_library(TheDarkMod SHARED)"
+
+[[rule]]
+name = "position independent code"
+why = "shared libraries need PIC"
+files = ["CMakeLists.txt"]
+find = "set_target_properties(TheDarkMod PROPERTIES POSITION_INDEPENDENT_CODE OFF)"
+replace = "set_target_properties(TheDarkMod PROPERTIES POSITION_INDEPENDENT_CODE ON)"
+
+[[rule]]
+name = "Android libraries instead of X11"
+why = "there is no X11, objcopy or strip step on Android"
+files = ["CMakeLists.txt"]
+regex = '^elseif \(UNIX\)\n\ttarget_link_libraries\(TheDarkMod pthread'
+replace = '''elseif (ANDROID)
+	target_link_libraries(TheDarkMod android log EGL GLESv3 OpenSLES dl m)
+elseif (UNIX)
+	target_link_libraries(TheDarkMod pthread'''
+
+[[rule]]
+name = "no GLX loader header"
+why = "GLX does not exist on Android; EGL is handled by the port"
+files = ["renderer/backend/qgl/glad_glx.h", "renderer/backend/qgl/glad_glx.c"]
+content = "/* GLX removed by the Android port */\n"
+min = 2
+
+[[rule]]
+name = "SVN revision"
+why = "saves are tied to the revision; there is no SVN checkout to read it from, and with 0 the game accepts incompatible saves"
+files = ["CMakeLists.txt"]
+find = "get_svn_revision(SVNVERSION)"
+replace = 'set(SVNVERSION "{svn_revision}")'

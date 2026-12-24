@@ -1,0 +1,20 @@
+<resources>
+	<string name="app_name">TDM Android</string>
+	<string name="setup_title">Game data needed</string>
+	<string name="setup_text">This app contains only the engine. Choose the folder with your installed copy of The Dark Mod (%1$s, about 5 GB). Its files will be copied to:\n%2$s</string>
+	<string name="setup_again">The game files are in place. To copy them again, choose the folder with The Dark Mod (%1$s). Downloaded missions, settings and saves stay. A game in progress will be closed, so save it first.</string>
+	<string name="setup_interrupted">The last copying was not finished, so the game cannot start yet. Choose the same folder again and it will continue where it stopped. Settings and saves are safe.</string>
+	<string name="setup_pick">Choose folder</string>
+	<string name="setup_copying">Copying %1$s\n%2$d of %3$d MB\nPlease leave this screen open.</string>
+	<string name="setup_start">Start game</string>
+	<string name="setup_stopped">The game stopped because of an error</string>
+	<string name="setup_version">The game files on this device are from %1$s, but this app needs %2$s. Choose a folder with the newer version. Downloaded missions and saves stay, but the game may only accept old saves from the start of the mission.</string>
+	<string name="setup_incomplete">The copied game is incomplete: %1$s is missing or damaged. Copy the whole game to the device again and choose the folder once more.</string>
+	<string name="setup_no_space">Not enough free space: %1$d MB needed, %2$d MB available.</string>
+	<string name="setup_no_picker">This device has no folder picker. Copy the files over USB instead, as described in README.</string>
+	<string name="shortcut_import">Import game files</string>
+	<string name="setup_wrong">That folder has no tdm_base01.pk4. Choose the folder where The Dark Mod is installed.</string>
+	<string name="setup_other_version">That folder has %1$s, but this app needs %2$s. Update the game on the PC, copy it to the device again and choose that folder.</string>
+	<string name="setup_newer_version">That folder has %1$s, but this app is for %2$s. Install a newer version of the app, or choose a folder with %2$s.</string>
+	<string name="setup_failed">Copying failed: %1$s</string>
+</resources>

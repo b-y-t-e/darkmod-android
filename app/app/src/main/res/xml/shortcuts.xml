@@ -1,0 +1,11 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+	<shortcut
+		android:shortcutId="import"
+		android:icon="@drawable/icon"
+		android:shortcutShortLabel="@string/shortcut_import">
+		<intent
+			android:action="android.intent.action.VIEW"
+			android:targetPackage="io.github.tdmandroid"
+			android:targetClass="io.github.tdmandroid.SetupActivity" />
+	</shortcut>
+</shortcuts>
