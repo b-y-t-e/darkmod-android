@@ -17,14 +17,15 @@ import android.widget.TextView;
  * files are needed and by the "import" shortcut of the app icon. Lives in its own process, because
  * the engine's process ends whenever the game does.
  */
-public class SetupActivity extends Activity {
+public class SetupActivity extends Activity implements Updater.Screen {
 	static final String ERROR = "error";
 	private static final int PICK_FOLDER = 1;
 	private static GameData.Import job;
 
 	private GameData data;
 	private TextView title, text;
-	private Button pick, start;
+	private Button pick, start, update;
+	private Updater updater;
 
 	@Override
 	protected void onCreate(Bundle state) {
@@ -58,12 +59,31 @@ public class SetupActivity extends Activity {
 		box.addView(title);
 		box.addView(text);
 		box.addView(row);
+		updater = new Updater(this, this);
+		update = button(R.string.update_now, v -> updater.offer());
+		box.addView(update, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 		ScrollView page = new ScrollView(this);		// a large system font may not fit a phone held sideways
 		page.setFillViewport(true);
 		page.addView(box);
 		setContentView(page);
 		show();
 	}
+
+	@Override
+	protected void onStart() {
+		super.onStart();
+		updater.check();
+	}
+
+	@Override
+	public void updateChanged() {
+		update.setVisibility(updateInSight() ? View.VISIBLE : View.GONE);
+		if (updater.available()) update.setText(updater.title() + "\n" + updater.hint(true));
+	}
+	/** Not during an import, which an update would cut off. */
+	@Override public boolean updateInSight() { return updater.available() && (job == null || !job.isAlive()); }
+	/** This process cannot see what the game is doing, only that it was left in the background. */
+	@Override public boolean missionRunning() { return data.ready() && data.gameProcess() != null; }
 
 	@Override
 	protected void onNewIntent(Intent intent) {
@@ -98,6 +118,7 @@ public class SetupActivity extends Activity {
 		if (isDestroyed()) return;		// the result belongs to the screen that is still there
 		boolean busy = job != null && job.isAlive();
 		pick.setEnabled(!busy);
+		updateChanged();
 		start.setVisibility(!busy && data.ready() ? View.VISIBLE : View.GONE);
 		if (busy) {
 			text.setText(getString(R.string.setup_copying, job.file, job.copied >> 20, job.total >> 20));

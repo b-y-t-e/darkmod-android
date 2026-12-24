@@ -1,5 +1,7 @@
 # The Dark Mod na Androida
 
+**[Pobierz aplikację](https://greysource.eu/darkmod-android/)**
+
 Oryginalny silnik gry [The Dark Mod](https://www.thedarkmod.com) (`stgatilov/darkmod_src`) skompilowany jako aplikacja APK.
 Port nie zawiera zmienionej kopii silnika, tylko **konwerter** i **warstwę Androida**, dzięki czemu nowe wersje gry można
 podstawiać jednym poleceniem.
@@ -12,14 +14,16 @@ port/shaderconv/  tłumaczenie shaderów gry na GLSL ES w trakcie działania
 port/cmake/    biblioteki zewnętrzne w wersjach, które podaje samo upstream
 app/           aplikacja: sterowanie dotykowe, klawiatura, pad, kopiowanie plików gry
 design/        makieta sterowania (HTML)
+site/          strona do pobierania aplikacji
 tools/         skrypty
+version.txt    numer wersji aplikacji, podnosi go tools/deploy.py
 ```
 
 ## Instalacja na telefonie
 
 Potrzebny jest 64-bitowy telefon z Androidem 8 lub nowszym, OpenGL ES 3.1 i około 6 GB wolnego miejsca.
 
-1. Zainstaluj `dist/tdm-android-2.14.apk` (jeśli go nie masz, najpierw go zbuduj, patrz niżej).
+1. Zainstaluj APK z [greysource.eu/darkmod-android](https://greysource.eu/darkmod-android/) albo własny (`dist/tdm-android-2.14.apk`, patrz „Budowanie”).
 2. Wgraj pliki gry **w tej samej wersji** (2.14, z katalogu zainstalowanej gry na PC). APK ich nie zawiera ze względu na licencję.
    - przez USB z włączonym debugowaniem: `python tools/push_data.py D:\Games\TheDarkMod`
      (potrzebny Python i `adb` z [SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools))
@@ -28,6 +32,9 @@ Potrzebny jest 64-bitowy telefon z Androidem 8 lub nowszym, OpenGL ES 3.1 i oko�
      Pliki można wgrać ponownie w każdej chwili: przytrzymaj ikonę aplikacji i wybierz „Importuj pliki gry”. Zapisy i misje pobrane na telefonie zostają.
      Kopia zapasowa zapisów: `adb pull /sdcard/Android/data/io.github.tdmandroid/files/darkmod/fms`.
 3. Uruchom aplikację. Pierwsze wczytanie misji trwa dłużej.
+
+Gdy wyjdzie nowa wersja, w menu gry pojawi się złota ramka „Nowa wersja”. Dotknięcie (na padzie X) pobiera ją i otwiera instalator Androida.
+Zapisy, misje, ustawienia i pliki gry zostają. Aplikacja pyta o nową wersję przy uruchomieniu i wysyła przy tym tylko zwykłe zapytanie o plik `version.json`.
 
 Ustawienia jakości na start są obniżone (rozdzielczość 60%, tekstury do 512). Zmienisz je w menu gry: Settings → Video.
 
@@ -66,6 +73,24 @@ Po udanej aktualizacji zapisz nową wersję w historii projektu: `git add upstre
 Bez tego `git submodule update` wróci do poprzedniej.
 Po instalacji nowego APK trzeba jeszcze raz wgrać pliki gry w nowej wersji; aplikacja sama o to poprosi. Pobrane misje, ustawienia i zapisy zostają,
 ale zapis ze starszej wersji gra może wczytać tylko od początku misji, więc najlepiej najpierw dokończyć zaczętą misję.
+
+## Wydanie nowej wersji
+
+```
+python tools/deploy.py            # podnosi version.txt, buduje APK i wysyła go razem ze stroną
+python tools/deploy.py --page     # sama strona; także dokończenie przerwanego wysyłania
+```
+
+Trafia to na [greysource.eu/darkmod-android](https://greysource.eu/darkmod-android/). Najpierw idzie APK, potem strona i `version.json`, z którego zainstalowane
+aplikacje dowiadują się o wydaniu, a na końcu znikają z serwera **wszystkie** inne pliki z tego katalogu. Dane konta FTP nie są w repozytorium:
+skrypt czyta `../sync/ftp_credentials.json` albo plik podany w zmiennej `DARKMOD_FTP`. Skrypt odmawia, gdy na serwerze jest już nowsza wersja
+niż w `version.txt`. Po wydaniu zapisz i wypchnij zmiany (`version.txt` też),
+bo strona odsyła po źródła na GitHuba.
+
+Aktualizacje działają tylko wtedy, gdy każde wydanie ma ten sam podpis, więc **zrób kopię `~/.android/debug.keystore`**. Bez tego pliku użytkownicy musieliby
+odinstalować aplikację i wgrać pliki gry od nowa.
+Kopia zainstalowana z Google Play nie sprawdza aktualizacji sama. Przed wysłaniem tam aplikacji usuń z `AndroidManifest.xml` uprawnienie
+`REQUEST_INSTALL_PACKAGES` i `UpdateProvider`, a z kodu `Updater` i `Release`, bo sklep ich nie przyjmuje.
 
 ## Budowanie
 

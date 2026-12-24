@@ -16,4 +16,15 @@
 	<string name="setup_other_version">W tym folderze jest %1$s, a aplikacja wymaga %2$s. Zaktualizuj grę na PC, skopiuj ją na urządzenie jeszcze raz i wskaż ten folder.</string>
 	<string name="setup_newer_version">W tym folderze jest %1$s, a aplikacja jest dla %2$s. Zainstaluj nowszą wersję aplikacji albo wskaż folder z %2$s.</string>
 	<string name="setup_failed">Kopiowanie nie powiodło się: %1$s</string>
+	<string name="update_new">Nowa wersja %1$s</string>
+	<string name="update_tap">Dotknij, aby zaktualizować</string>
+	<string name="update_now">Zaktualizuj</string>
+	<string name="update_later">Później</string>
+	<string name="update_loading">Pobieranie: %1$d%%</string>
+	<string name="update_ready">Pobrana, gotowa do instalacji</string>
+	<string name="update_failed">Nie pobrano, spróbuj ponownie</string>
+	<string name="update_space">Zwolnij %1$d MB miejsca</string>
+	<string name="update_text">Czekają poprawki i ulepszenia. Do pobrania jest %1$d MB, a zapisy, misje i ustawienia zostaną. Potem Android poprosi o potwierdzenie instalacji.</string>
+	<string name="update_save">Najpierw zapisz grę: na czas aktualizacji aplikacja się zamknie.</string>
+	<string name="update_files">Ta wersja wymaga plików gry z %1$s. Po aktualizacji wskaż folder z tą wersją gry.</string>
 </resources>

@@ -17,4 +17,15 @@
 	<string name="setup_other_version">That folder has %1$s, but this app needs %2$s. Update the game on the PC, copy it to the device again and choose that folder.</string>
 	<string name="setup_newer_version">That folder has %1$s, but this app is for %2$s. Install a newer version of the app, or choose a folder with %2$s.</string>
 	<string name="setup_failed">Copying failed: %1$s</string>
+	<string name="update_new">New version %1$s</string>
+	<string name="update_tap">Tap here to update</string>
+	<string name="update_now">Update</string>
+	<string name="update_later">Later</string>
+	<string name="update_loading">Downloading: %1$d%%</string>
+	<string name="update_ready">Downloaded, ready to install</string>
+	<string name="update_failed">Download failed, try again</string>
+	<string name="update_space">Free up %1$d MB of space</string>
+	<string name="update_text">Fixes and improvements are waiting. The download is %1$d MB; saves, missions and settings stay. Android will then ask you to confirm the installation.</string>
+	<string name="update_save">Save your game first: the app closes during the update.</string>
+	<string name="update_files">This version needs the game files from %1$s. After the update, choose a folder with that version of the game.</string>
 </resources>

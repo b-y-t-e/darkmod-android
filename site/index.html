@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- tools/deploy.py fills in the {{...}} -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Dark Mod for Android</title>
+<meta name="description" content="The Dark Mod, the stealth game, as an Android app with touch and gamepad controls.">
+<link rel="icon" href="icon.svg">
+<script>document.documentElement.lang = /^pl/i.test(navigator.language) ? "pl" : "en"</script>
+<style>
+@font-face { font-family: Alegreya; src: url(medium.woff); font-weight: 500; font-display: swap }
+@font-face { font-family: Alegreya; src: url(bold.woff); font-weight: 700; font-display: swap }
+:root { --night: #0b0f15; --slate: #1c242e; --pewter: #aab4bb; --text: #eef0ea; --gold: #eadf97 }
+html[lang=en] [lang=pl], html[lang=pl] [lang=en] { display: none }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--night); color: var(--text); font: 500 1.2rem/1.5 Alegreya, sans-serif; font-variant-numeric: lining-nums }
+img { display: block; width: 100%; max-width: 56rem; height: auto; margin: auto }
+main { max-width: 36rem; margin: auto; padding: 1.75rem 1.25rem 3rem }
+h1 { margin: 0; font-size: clamp(2rem, 8vw, 3.1rem); line-height: 1.1 }
+h2 { margin: 2.5rem 0 .5rem; font-size: 1.4rem }
+p { margin: .6rem 0 }
+a { color: var(--gold); text-underline-offset: .2em }
+.get { display: block; margin: 1.6rem 0 .5rem; padding: .85rem 1.5rem; border: 2px solid var(--gold); border-radius: .8rem; background: #403a20; font-weight: 700; font-size: 1.35rem; text-align: center; text-decoration: none }
+.get:hover { background: #575030 }
+a:focus-visible { outline: 3px solid var(--text); outline-offset: 3px }
+.quiet { color: var(--pewter); font-size: 1.05rem }
+ol, ul { margin: 0; padding-left: 1.4rem }
+time { white-space: nowrap }
+li { margin: .4rem 0 }
+@media (min-width: 40rem) { .get { display: inline-block } }
+</style>
+</head>
+<body>
+<img src="game.jpg" width="1600" height="720" alt="The Dark Mod on a phone, with the on-screen controls">
+<main>
+<h1><span lang="en">The Dark Mod for Android</span><span lang="pl">The Dark Mod na Androida</span></h1>
+<p lang="en">The free stealth game from the PC, with controls made for touch and gamepads.</p>
+<p lang="pl">Darmowa gra skradankowa z PC, ze sterowaniem zrobionym pod dotyk i pada.</p>
+
+<a class="get" href="{{apk}}"><span lang="en">Download the APK</span><span lang="pl">Pobierz APK</span></a>
+<p class="quiet" lang="en">Version {{version}} for {{game}}, {{size}} MB, <time>{{date}}</time>. The game's menu tells you when a newer one is out.</p>
+<p class="quiet" lang="pl">Wersja {{version}} dla {{game}}, {{size}} MB, <time>{{date}}</time>. O nowszej powie Ci menu gry.</p>
+
+<h2><span lang="en">How to install</span><span lang="pl">Jak zainstalować</span></h2>
+<ol lang="en">
+<li>Install the APK. Android will ask you to allow apps from outside the store, and Play Protect may offer to scan it.</li>
+<li>Copy the folder with <a href="https://www.thedarkmod.com/downloads/">{{game}}</a> from your PC to the phone, about 5 GB.</li>
+<li>Start the app and choose that folder.</li>
+</ol>
+<ol lang="pl">
+<li>Zainstaluj APK. Android poprosi o zgodę na aplikacje spoza sklepu, a Play Protect może zaproponować jej skanowanie.</li>
+<li>Skopiuj z komputera na telefon folder z grą <a href="https://www.thedarkmod.com/downloads/">{{game}}</a>, około 5 GB.</li>
+<li>Uruchom aplikację i wskaż ten folder.</li>
+</ol>
+<p class="quiet" lang="en">You need a 64-bit phone with Android 8 or newer, OpenGL ES 3.1 and 11 GB of free space, half of it only while copying.</p>
+<p class="quiet" lang="pl">Potrzebny jest 64-bitowy telefon z Androidem 8 lub nowszym, OpenGL ES 3.1 i 11 GB wolnego miejsca, z czego połowa tylko na czas kopiowania.</p>
+
+<h2><span lang="en">Source code</span><span lang="pl">Kod źródłowy</span></h2>
+<ul>
+<li><a href="https://github.com/b-y-t-e/darkmod-android"><span lang="en">This Android port</span><span lang="pl">Ten port na Androida</span></a></li>
+<li><a href="https://github.com/stgatilov/darkmod_src"><span lang="en">The original game engine</span><span lang="pl">Oryginalny silnik gry</span></a></li>
+</ul>
+<p class="quiet" lang="en">This is an early version. Please <a href="https://github.com/b-y-t-e/darkmod-android/issues">report problems on GitHub</a>.</p>
+<p class="quiet" lang="pl">To wczesna wersja. Błędy <a href="https://github.com/b-y-t-e/darkmod-android/issues">zgłaszaj na GitHubie</a>.</p>
+<p class="quiet" lang="en">An unofficial port, not made by <a href="https://www.thedarkmod.com">The Dark Mod Team</a>. Engine: GPL v3. Pictures from the game: The Dark Mod Team, <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/">CC BY-NC-SA 3.0</a>.</p>
+<p class="quiet" lang="pl">Nieoficjalny port, który nie jest dziełem <a href="https://www.thedarkmod.com">The Dark Mod Team</a>. Silnik: GPL v3. Obrazy z gry: The Dark Mod Team, <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/">CC BY-NC-SA 3.0</a>.</p>
+</main>
+</body>
+</html>

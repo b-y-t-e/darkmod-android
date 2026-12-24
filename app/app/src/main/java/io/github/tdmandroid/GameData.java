@@ -67,6 +67,13 @@ final class GameData {
 		return version == null || version.equals(engineVersion());
 	}
 
+	/** Null when the game is not running. */
+	Integer gameProcess() {
+		for (ActivityManager.RunningAppProcessInfo p : context.getSystemService(ActivityManager.class).getRunningAppProcesses())
+			if (p.processName.equals(context.getPackageName())) return p.pid;
+		return null;
+	}
+
 	private static String read(File f) {
 		try { return f.isFile() ? new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).trim() : null; }
 		catch (IOException e) { return null; }
@@ -144,8 +151,8 @@ final class GameData {
 		if (missing > dir().getUsableSpace())
 			return context.getString(R.string.setup_no_space, (missing >> 20) + 1, dir().getUsableSpace() >> 20);
 		// a game left in the background must not run on files that are being replaced
-		for (ActivityManager.RunningAppProcessInfo p : context.getSystemService(ActivityManager.class).getRunningAppProcesses())
-			if (p.processName.equals(context.getPackageName())) Process.killProcess(p.pid);
+		Integer game = gameProcess();
+		if (game != null) Process.killProcess(game);
 		write(marker(), engineVersion());		// from here on the old files are being replaced
 
 		byte[] buffer = new byte[1 << 20];

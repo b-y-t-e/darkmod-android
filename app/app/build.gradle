@@ -1,8 +1,8 @@
 plugins { id 'com.android.application' }
 
-def upstream = { String... args ->
-	providers.exec { commandLine(['git', '-C', "$rootDir/../upstream"] + args.toList()) }.standardOutput.asText.get().trim()
-}
+// the app's own version, raised by tools/deploy.py; "0.12" is number 12 for Android, "1.3" is 1003
+def appVersion = file("$rootDir/../version.txt").text.trim()
+def (major, minor) = appVersion.tokenize('.')*.toInteger()
 
 // "TDM 2.14" from upstream's own version macro, shown on the first screen
 def engineVersion = (file("$rootDir/../upstream/framework/Licensee.h").text =~ /ENGINE_VERSION\s+"([^"]+)"/)[0][1]
@@ -14,9 +14,9 @@ android {
 		applicationId 'io.github.tdmandroid'
 		minSdk 26
 		targetSdk 36
-		versionCode 1
+		versionCode major * 1000 + minor
 		resValue 'string', 'engine_version', engineVersion
-		versionName "0.1-" + upstream('rev-parse', '--short', 'HEAD')
+		versionName appVersion
 	}
 	buildTypes {
 		// signed with the local debug key so that the APK installs directly

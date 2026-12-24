@@ -113,6 +113,7 @@ final class PadControls {
 			if (b == A || b == RT) Native.mouseButton(0, clicking = true);
 			else if (b == B || b == START) c.escape();
 			else if (b == Y) c.openGuide(true);
+			else if (b == X) { c.press(Controls.UPDATE); c.release(Controls.UPDATE, false); }
 			else if (step(b)) nextStep = SystemClock.uptimeMillis() + REPEAT_AFTER;
 		} else if (game.is(Game.PAUSED)) {
 			if (b == B || b == START) Native.act(Game.DO_PAUSE, 0, 0);

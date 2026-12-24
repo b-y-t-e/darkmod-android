@@ -9,7 +9,7 @@ import java.util.List;
 /** The buttons: which ones make sense now, what they say and what they do. Fingers and the gamepad share them. */
 final class Controls {
 	static final int USE = 0, ATTACK = 1, BLOCK = 2, WEAPON = 3, CROUCH = 4, JUMP = 5, LEAN = 6, PAUSE = 7,
-		MENU = 8, GOALS = 9, LOAD = 10, SAVE = 11, GUIDE = 12, SLOT = 13, BAG = 17, ESC = 18, KEYBOARD = 19, HELP = 20, COUNT = 21;	// SLOT to SLOT + 3 are the belt; the last three are shown in the game's menus
+		MENU = 8, GOALS = 9, LOAD = 10, SAVE = 11, GUIDE = 12, SLOT = 13, BAG = 17, ESC = 18, KEYBOARD = 19, HELP = 20, UPDATE = 21, COUNT = 22;	// SLOT to SLOT + 3 are the belt; the last four are shown in the game's menus
 	static final int LEFT = 1, RIGHT = 2, FORWARD = 3;		// leaning
 	static final int CLIMB = 250, REST = 120, TAP = 300, WHEEL_AFTER = 220, USE_AFTER = 450, STICKY = 150, WALL_STICKY = 500;
 
@@ -59,6 +59,7 @@ final class Controls {
 	final Game game;
 	final Prefs prefs;
 	Runnable showKeyboard;
+	Updater updater;
 	boolean padUsed;			// the gamepad was used last, not the screen
 	final Action[] actions = new Action[COUNT];
 	final Held[] held = new Held[COUNT];
@@ -248,6 +249,13 @@ final class Controls {
 		actions[ESC] = tap(word("Esc"), this::escape);
 		actions[KEYBOARD] = tap(word("Abc"), showKeyboard);
 		actions[HELP] = tap(image(R.drawable.g_pad, null), () -> openGuide(true));
+		if (updater.available()) actions[UPDATE] = tap(updateNews(), updater::offer);
+	}
+	private Action updateNews() {
+		Action a = image(R.drawable.g_down, updater.title());
+		a.hot = true;
+		a.hint = updater.hint(!padUsed);
+		return a;
 	}
 	private static Action word(String s) {
 		Action a = image(0, null);

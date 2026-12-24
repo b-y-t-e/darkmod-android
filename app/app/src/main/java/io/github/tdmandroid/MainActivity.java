@@ -89,6 +89,12 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
 	}
 
 	@Override
+	protected void onStart() {
+		super.onStart();
+		if (overlay != null) overlay.controls.updater.check();
+	}
+
+	@Override
 	protected void onStop() {
 		if (audioFocus != null) getSystemService(AudioManager.class).abandonAudioFocusRequest(audioFocus);
 		super.onStop();

@@ -1,5 +1,6 @@
 package io.github.tdmandroid;
 
+import android.app.Activity;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.os.Build;
@@ -49,7 +50,7 @@ final class TouchOverlay extends View {
 	private int padLook;		// speed in percent for the original layout, negative when up and down are swapped
 	private boolean left;
 
-	TouchOverlay(Context context) {
+	TouchOverlay(Activity context) {
 		super(context);
 		setFocusable(true);
 		setFocusableInTouchMode(true);
@@ -58,6 +59,11 @@ final class TouchOverlay extends View {
 		prefs = new Prefs(context);
 		controls = new Controls(context, game, prefs);
 		controls.showKeyboard = this::showKeyboard;
+		controls.updater = new Updater(context, new Updater.Screen() {
+			@Override public void updateChanged() { controls.touch(); }
+			@Override public boolean missionRunning() { return game.is(Game.MISSION); }
+			@Override public boolean updateInSight() { return controls.actions[Controls.UPDATE] != null; }
+		});
 		pad = new PadControls(controls);
 		painter = new Painter(context, controls);
 		tick();

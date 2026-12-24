@@ -45,6 +45,7 @@ final class Painter {
 	final float[] x = new float[Controls.COUNT], y = new float[Controls.COUNT], r = new float[Controls.COUNT];
 
 	// what fingers can touch on the parchment
+	private final RectF news = new RectF();		// a newer version of the app
 	final RectF sheet = new RectF(), useButton = new RectF(), dropButton = new RectF();
 	final RectF[] tabs = { new RectF(), new RectF(), new RectF() }, rows = new RectF[Prefs.COUNT];
 	float cell, trackLeft, trackRight;
@@ -99,6 +100,7 @@ final class Painter {
 		put(Controls.PAUSE, w - right - 32 * u, 30 * u, 36);
 		for (int i = 0; i < 5; i++) put(Controls.MENU + i, w / 2f + (i - 2) * 90 * u, h * 0.42f, 66);
 		for (int i = 0; i < 3; i++) put(Controls.ESC + i, left + (40 + i * 48) * u, 25 * u, 36);
+		news.set(left + 16 * u, 52 * u, left + 232 * u, 98 * u);
 		float side = w / 2f / u - Math.max(left, right) / u - 112 * spread - 24 * size - 4;		// what the buttons leave for one half of the belt
 		boolean near = side < 200;		// then the bag goes to the other end
 		beltScale = Math.min(size, side / (near ? 161 : 206));
@@ -116,10 +118,11 @@ final class Painter {
 
 	/** The button under the finger, -1 for none. */
 	int hit(float px, float py) {
+		if (controls.actions[Controls.UPDATE] != null && news.contains(px, py)) return Controls.UPDATE;
 		int best = -1;
 		float least = 1.18f;
 		for (int id = 0; id < Controls.COUNT; id++) {
-			if (controls.actions[id] == null) continue;
+			if (controls.actions[id] == null || id == Controls.UPDATE) continue;
 			boolean slot = id >= Controls.SLOT && id <= Controls.BAG;
 			float dx = Math.abs(px - x[id]), dy = Math.abs(py - y[id]), d = (slot ? Math.max(dx, dy) : (float) Math.hypot(dx, dy)) / r[id];
 			if (d >= least) continue;
@@ -164,7 +167,7 @@ final class Painter {
 		if (controls.bagOpen) drawBag(c, pad);
 		for (int id = 0; id < Controls.COUNT; id++) {
 			boolean belt = id >= Controls.SLOT && id <= Controls.BAG;
-			Controls.Action a = pad && !belt && !(paused && id != Controls.PAUSE) ? null : controls.actions[id];
+			Controls.Action a = pad && !belt && id != Controls.UPDATE && !(paused && id != Controls.PAUSE) ? null : controls.actions[id];
 			if (a != null) last[id] = a;
 			float target = a != null ? 1 : 0;
 			if (shown[id] != target) {
@@ -172,6 +175,10 @@ final class Painter {
 				moving |= shown[id] != target;
 			}
 			if (shown[id] <= 0) continue;
+			if (id == Controls.UPDATE) {
+				drawNews(c, last[id], shown[id], pad);
+				continue;
+			}
 			drawButton(c, id, last[id], shown[id]);
 			if (a == null || !pad) continue;
 			if (belt && controls.bagOpen && id != Controls.BAG && !controls.pinning) continue;		// there the D-pad chooses in the bag
@@ -264,6 +271,31 @@ final class Painter {
 			c.drawText(n, bx, by + 3.8f * u, text);
 		}
 		if (a.label != null) label(c, a, cx, id == Controls.ATTACK || id == Controls.PAUSE ? cy + r[id] + 3 * u : cy - r[id] - (slot && controls.padUsed ? 36 : a.hint == null ? 18 : 30) * u, alpha);
+	}
+
+	/** In the game's menu, until the newer version is installed. */
+	private void drawNews(Canvas c, Controls.Action a, float alpha, boolean pad) {
+		boolean pressed = controls.held[Controls.UPDATE] != null;
+		int percent = controls.updater.percent;
+		float corner = 10 * u, cy = news.centerY(), left = news.left + 46 * u;
+		fill.setColor(fade(pressed ? 0xF06A6234 : 0xF0403A20, alpha));
+		c.drawRoundRect(news, corner, corner, fill);
+		if (percent >= 0) {
+			c.save();
+			c.clipRect(news.left, news.top, news.left + news.width() * percent / 100, news.bottom);
+			fill.setColor(fade(0xF07A7040, alpha));
+			c.drawRoundRect(news, corner, corner, fill);
+			c.restore();
+		}
+		line.setStrokeWidth(2 * u);
+		line.setColor(fade(GOLD, alpha));
+		c.drawRoundRect(news, corner, corner, line);
+		if (pad && percent < 0) key(c, "X", news.left + 23 * u, cy, 13, true);
+		else image(c, a.image, news.left + 23 * u, cy, 24 * u, 1, alpha);
+		write(bold, 15, fade(GOLD, alpha), Paint.Align.LEFT);
+		c.drawText(a.label, left, cy - 3.5f * u, text);
+		write(medium, 13, fade(TEXT, alpha), Paint.Align.LEFT);
+		c.drawText(a.hint, left, cy + 13.5f * u, text);
 	}
 
 	private void label(Canvas c, Controls.Action a, float cx, float top, float alpha) {
