@@ -175,8 +175,9 @@ static std::string Field( const std::string &s ) { return Field( s.c_str() ); }
 static void DescribeMissions() {
 	if ( !missions.empty() ) return;
 	const idStr current = gameLocal.m_MissionManager->GetCurrentModName();
-	for ( const CModInfoPtr &m : gameLocal.m_MissionManager->GetPrimaryModList() ) {
-		if ( !m ) continue;
+	for ( const CModInfoPtr &listed : gameLocal.m_MissionManager->GetPrimaryModList() ) {
+		if ( !listed ) continue;
+		const CModInfoPtr m = gameLocal.m_MissionManager->GetModInfo( listed->modName );		// the engine makes its list before it reads what was completed, so its own entries do not know
 		const bool newer = m->requiredMajor > TDM_VERSION_MAJOR || ( m->requiredMajor == TDM_VERSION_MAJOR && m->requiredMinor > TDM_VERSION_MINOR );
 		const int flags = ( m->modName == current ? 1 : 0 ) | ( m->ModCompleted() ? 2 : 0 ) | ( m->HasModNotes() ? 4 : 0 ) | ( newer ? 8 : 0 );
 		missions += std::string( "M\t" ) + m->modName.c_str() + va( "\t%d\t", flags ) + Field( m->displayName ) + "\t" + Field( m->author ) + "\t" + Field( m->description )
@@ -438,6 +439,11 @@ int Port_UpdateMenu() {
 		for ( const char *part : PARTS ) remove( Place( gameLocal.m_MissionManager->GetCurrentModName().c_str(), part, HELD ) );		// of a download cut off
 	}
 	if ( reloading ) return version;
+	static int result = MISSION_NOTEVENSTARTED;
+	if ( result != gameLocal.m_MissionResult ) {
+		result = gameLocal.m_MissionResult;
+		if ( result == MISSION_COMPLETE ) gameLocal.m_MissionManager->SaveDatabase();		// the engine writes it only when it quits, and Android rarely lets it
+	}
 	const int screen = CurrentScreen(), time = Sys_Milliseconds();
 	if ( screen != last ) {
 		saves.clear();
