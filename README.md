@@ -11,8 +11,9 @@ upstream/      źródła gry (submoduł git) – nigdy nie są edytowane
 port/rules/    reguły konwertera: co i dlaczego trzeba zmienić w źródłach
 port/src/      warstwa Androida: okno i wejście (zamiast GLFW), OpenGL → OpenGL ES, dekodowanie tekstur
 port/shaderconv/  tłumaczenie shaderów gry na GLSL ES w trakcie działania
+port/gamefiles/  pobieranie plików gry kodem oficjalnego instalatora (osobna biblioteka)
 port/cmake/    biblioteki zewnętrzne w wersjach, które podaje samo upstream
-app/           aplikacja: sterowanie dotykowe, klawiatura, pad, kopiowanie plików gry
+app/           aplikacja: sterowanie dotykowe, klawiatura, pad, pobieranie i kopiowanie plików gry
 design/        makieta sterowania (HTML)
 site/          strona do pobierania aplikacji
 tools/         skrypty
@@ -24,14 +25,18 @@ version.txt    numer wersji aplikacji, podnosi go tools/deploy.py
 Potrzebny jest 64-bitowy telefon z Androidem 8 lub nowszym, OpenGL ES 3.1 i około 6 GB wolnego miejsca.
 
 1. Zainstaluj APK z [greysource.eu/darkmod-android](https://greysource.eu/darkmod-android/) albo własny (`dist/tdm-android-2.14.apk`, patrz „Budowanie”).
-2. Wgraj pliki gry **w tej samej wersji** (2.14, z katalogu zainstalowanej gry na PC). APK ich nie zawiera ze względu na licencję.
+2. Uruchom aplikację i dotknij „Pobierz grę” (od wersji 0.4). Pobierze około 5 GB z serwerów The Dark Mod, tych samych, z których korzysta oficjalny instalator.
+   Pobieranie można przerwać i dokończyć później: gotowe paczki zostają. Ekran z postępem musi być otwarty, bo Android wstrzymuje aplikacje w tle.
+3. Pierwsze wczytanie misji trwa dłużej.
+
+Przytrzymaj ikonę aplikacji i wybierz „Pliki gry”, żeby sprawdzić pliki i pobrać na nowo te uszkodzone. Zapisy, ustawienia i misje pobrane na telefonie zostają.
+Kopia zapasowa zapisów: `adb pull /sdcard/Android/data/io.github.tdmandroid/files/darkmod/fms`.
+
+Kto ma już grę na PC **w tej samej wersji** (2.14), może ją wgrać zamiast pobierać:
    - przez USB z włączonym debugowaniem: `python tools/push_data.py D:\Games\TheDarkMod`
      (potrzebny Python i `adb` z [SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools))
    - albo skopiuj katalog gry do telefonu, np. do `Download/TheDarkMod`, uruchom aplikację i wskaż ten folder
      (na czas kopiowania potrzeba dwa razy więcej miejsca; potem folder można usunąć).
-     Pliki można wgrać ponownie w każdej chwili: przytrzymaj ikonę aplikacji i wybierz „Importuj pliki gry”. Zapisy i misje pobrane na telefonie zostają.
-     Kopia zapasowa zapisów: `adb pull /sdcard/Android/data/io.github.tdmandroid/files/darkmod/fms`.
-3. Uruchom aplikację. Pierwsze wczytanie misji trwa dłużej.
 
 Gdy wyjdzie nowa wersja, w menu gry pojawi się złota ramka „Nowa wersja”. Dotknięcie (na padzie X) pobiera ją i otwiera instalator Androida.
 Zapisy, misje, ustawienia i pliki gry zostają. Aplikacja pyta o nową wersję przy uruchomieniu i wysyła przy tym tylko zwykłe zapytanie o plik `version.json`.
@@ -71,7 +76,7 @@ a `upstream/` wraca do działającej wersji. Wtedy wystarczy poprawić wskazane 
 Przy większych zmianach w grze (nowa biblioteka, nowe funkcje OpenGL) poprawki może wymagać też `port/cmake/` albo `port/src/`.
 Po udanej aktualizacji zapisz nową wersję w historii projektu: `git add upstream port`, potem `git commit`.
 Bez tego `git submodule update` wróci do poprzedniej.
-Po instalacji nowego APK trzeba jeszcze raz wgrać pliki gry w nowej wersji; aplikacja sama o to poprosi. Pobrane misje, ustawienia i zapisy zostają,
+Po instalacji nowego APK potrzebne są pliki gry w nowej wersji. Aplikacja sama o to poprosi i pobierze tylko to, co się zmieniło. Pobrane misje, ustawienia i zapisy zostają,
 ale zapis ze starszej wersji gra może wczytać tylko od początku misji, więc najlepiej najpierw dokończyć zaczętą misję.
 
 ## Wydanie nowej wersji
@@ -88,7 +93,7 @@ niż w `version.txt`. Po wydaniu zapisz i wypchnij zmiany (`version.txt` też),
 bo strona odsyła po źródła na GitHuba.
 
 Aktualizacje działają tylko wtedy, gdy każde wydanie ma ten sam podpis, więc **zrób kopię `~/.android/debug.keystore`**. Bez tego pliku użytkownicy musieliby
-odinstalować aplikację i wgrać pliki gry od nowa.
+odinstalować aplikację i pobrać pliki gry od nowa.
 Kopia zainstalowana z Google Play nie sprawdza aktualizacji sama. Przed wysłaniem tam aplikacji usuń z `AndroidManifest.xml` uprawnienie
 `REQUEST_INSTALL_PACKAGES` i `UpdateProvider`, a z kodu `Updater` i `Release`, bo sklep ich nie przyjmuje.
 

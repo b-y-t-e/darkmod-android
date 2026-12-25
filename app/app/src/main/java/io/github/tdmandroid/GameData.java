@@ -18,16 +18,18 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-/** The game files on this device: are they there, complete and of the right version, and how to import them. */
+/** The game files on this device: are they there, complete and of the right version, and how to import them. GameDownload.java downloads them. */
 final class GameData {
 	private static final String INSTALLED = ".zipsync/lastinstall.ini", MANIFEST = "manifest.iniz";		// notes of the official installer
 	private final Context context;
@@ -36,14 +38,14 @@ final class GameData {
 
 	File dir() { return new File(context.getExternalFilesDir(null), "darkmod"); }
 
-	/** Present while an import is unfinished; holds the engine version it is for. */
+	/** Present while an import or a download is unfinished, or files are damaged; holds the engine version it is for. */
 	private File marker() { return new File(dir(), ".copying"); }
 	private File stamp() { return new File(dir(), "engine_version.txt"); }
 	String engineVersion() { return context.getString(R.string.engine_version); }
 
 	boolean present() { return new File(dir(), "tdm_base01.pk4").isFile() && !marker().exists(); }
 
-	/** An import was cut off, so old and new files may be mixed. */
+	/** An import or a download was cut off, so old and new files may be mixed. */
 	boolean interrupted() { return marker().exists(); }
 
 	/** The engine version of the files here, null if unknown. */
@@ -83,6 +85,72 @@ final class GameData {
 		try (OutputStream out = new FileOutputStream(f)) { out.write(text.getBytes(StandardCharsets.UTF_8)); }
 	}
 
+	// ------------------------------------------------------------ getting the files
+
+	/** Works in the background. One per process, so leaving and reopening the screen cannot start a second. */
+	abstract static class Job extends Thread {
+		final GameData data;
+		volatile String file = "", error;
+		volatile long done, total;
+		volatile boolean stopped;
+
+		Job(GameData data, String name) { super(name); this.data = data; }
+
+		/** Returns a message for the user, or null when everything is in place or the user has stopped it. */
+		abstract String work() throws IOException;
+		/** What to show meanwhile. */
+		abstract String status();
+
+		@Override
+		public void run() {
+			try { error = work(); }
+			catch (IOException | RuntimeException | LinkageError e) {
+				android.util.Log.w("tdm", getName() + " failed", e);
+				error = data.context.getString(R.string.setup_failed, String.valueOf(e.getMessage()));
+			}
+		}
+	}
+
+	/** Before the first change to the files. Returns a message for the user when that much does not fit. */
+	String begin(long space, String mark) throws IOException {
+		if (space > dir().getUsableSpace())
+			return context.getString(R.string.setup_no_space, (space >> 20) + 1, dir().getUsableSpace() >> 20);
+		// a game left in the background must not run on files that are being replaced
+		Integer game = gameProcess();
+		if (game != null) Process.killProcess(game);
+		mark(mark);
+		return null;
+	}
+
+	void mark(String text) throws IOException { write(marker(), text); }
+
+	/** What an interrupted download or import left; the engine would take some of it for packages. */
+	void removeParts() throws IOException {
+		if (!dir().isDirectory()) return;
+		try (Stream<Path> files = Files.walk(dir().toPath(), 3)) {
+			files.filter(f -> f.getFileName().toString().matches("__(download\\d+|repacked|reduced)__.*|.*\\.part")).forEach(f -> f.toFile().delete());
+		}
+	}
+
+	/** The official installer packs what does not belong into a package into this one. */
+	void finishDownload() throws IOException {
+		String root = dir().getCanonicalPath() + "/";
+		File stuff = new File(dir(), "tdm_shared_stuff.zip");
+		if (stuff.isFile()) try (ZipInputStream zip = new ZipInputStream(new FileInputStream(stuff))) {
+			byte[] buffer = new byte[1 << 16];
+			for (ZipEntry e; (e = zip.getNextEntry()) != null; ) {
+				File out = new File(dir(), e.getName());
+				if (e.isDirectory() || !wanted(e.getName()) || !out.getCanonicalPath().startsWith(root)) continue;
+				out.getParentFile().mkdirs();
+				File part = new File(out.getPath() + ".part");
+				try (OutputStream os = new FileOutputStream(part)) { for (int n; (n = zip.read(buffer)) > 0; ) os.write(buffer, 0, n); }
+				if (!part.renameTo(out)) throw new IOException(e.getName());
+			}
+		}
+		accept();
+		marker().delete();
+	}
+
 	// ------------------------------------------------------------ import
 
 	private static final class Item {
@@ -91,23 +159,14 @@ final class GameData {
 		Item(String id, String path, long size) { this.id = id; this.path = path; this.size = size; }
 	}
 
-	/** Copies a game folder in the background. One per process, so leaving and reopening the screen cannot start a second. */
-	static final class Import extends Thread {
-		private final GameData data;
+	/** Copies a game folder. */
+	static final class Import extends Job {
 		private final Uri tree;
-		volatile String file = "", error;
-		volatile long copied, total;
 
-		Import(GameData data, Uri tree) { super("import"); this.data = data; this.tree = tree; }
+		Import(GameData data, Uri tree) { super(data, "import"); this.tree = tree; }
 
-		@Override
-		public void run() {
-			try { error = data.copy(this); }
-			catch (IOException | RuntimeException e) {
-				android.util.Log.w("tdm", "import failed", e);
-				error = data.context.getString(R.string.setup_failed, String.valueOf(e.getMessage()));
-			}
-		}
+		@Override String work() throws IOException { return data.copy(this); }
+		@Override String status() { return data.context.getString(R.string.setup_copying, file, done >> 20, total >> 20); }
 	}
 
 	/** Returns a message for the user, or null when everything is in place. */
@@ -147,27 +206,23 @@ final class GameData {
 			missing += i.size - have;
 			largest = Math.max(largest, i.size);
 		}
-		missing += largest;
-		if (missing > dir().getUsableSpace())
-			return context.getString(R.string.setup_no_space, (missing >> 20) + 1, dir().getUsableSpace() >> 20);
-		// a game left in the background must not run on files that are being replaced
-		Integer game = gameProcess();
-		if (game != null) Process.killProcess(game);
-		write(marker(), engineVersion());		// from here on the old files are being replaced
+		removeParts();
+		String refused = begin(missing + largest, engineVersion());
+		if (refused != null) return refused;
+		if (!found.containsKey(MANIFEST)) new File(dir(), MANIFEST).delete();		// an older one would call these files incomplete
 
 		byte[] buffer = new byte[1 << 20];
 		for (Item i : items) {
 			File out = new File(dir(), i.path);
 			File part = new File(out.getPath() + ".part");
 			if (resume && out.isFile() && out.length() == i.size) {
-				part.delete();
-				job.copied += i.size;
+				job.done += i.size;
 				continue;
 			}
 			job.file = i.path;
 			out.getParentFile().mkdirs();
 			try (InputStream in = open(job.tree, i); OutputStream os = new FileOutputStream(part)) {
-				for (int n; (n = in.read(buffer)) > 0; job.copied += n) os.write(buffer, 0, n);
+				for (int n; (n = in.read(buffer)) > 0; job.done += n) os.write(buffer, 0, n);
 			}
 			out.delete();
 			if (!part.renameTo(out)) throw new IOException(i.path);

@@ -69,7 +69,7 @@ dirs = sorted({f.parent.relative_to(a.game).as_posix() for f in files})
 shell("mkdir -p " + " ".join(f"'{DEST}/{d}'" for d in dirs))
 packages = official()
 have = {}
-for line in shell(f"cd {DEST} && find . -name '*.part' -delete; find . -type f -exec stat -c '%s %Y %n' {{}} +").splitlines():
+for line in shell(f"cd {DEST} && find . \\( -name '*.part' -o -name '__download*' -o -name '__repacked__*' -o -name '__reduced__*' \\) -delete; find . -type f -exec stat -c '%s %Y %n' {{}} +").splitlines():
     size, date, name = line.split(" ", 2)
     have[name[2:]] = int(size), int(date)
 top = {f.name for f in files if f.parent == a.game}

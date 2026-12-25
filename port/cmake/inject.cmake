@@ -84,6 +84,21 @@ set(CURL_CA_PATH none)
 string(REPLACE "." "_" curl_tag "${TDM_LIBCURL_VERSION}")
 tdm_get(tdm_curl "https://github.com/curl/curl/releases/download/curl-${curl_tag}/curl-${TDM_LIBCURL_VERSION}.tar.xz" EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(tdm_curl)
+# curl 8.6 sets mbedTLS up before it says how, which mbedTLS 3.6 refuses, so no https address works; newer curl has it right
+set(f "${tdm_curl_SOURCE_DIR}/lib/vtls/mbedtls.c")
+set(setup "if(mbedtls_ssl_setup(&backend->ssl, &backend->config))")
+file(READ "${f}" c)
+string(FIND "${c}" "${setup}" setup_at)
+string(FIND "${c}" "mbedtls_ssl_conf_rng(" rng_at)
+if(setup_at GREATER -1 AND rng_at GREATER setup_at)
+	string(REPLACE "${setup}" "if(0)" c "${c}")
+	string(FIND "${c}" "  mbedtls_ssl_set_bio(" bio_at)
+	if(bio_at LESS rng_at)
+		message(FATAL_ERROR "curl ${TDM_LIBCURL_VERSION} sets TLS up in another order; check whether this is still needed")
+	endif()
+	string(REPLACE "  mbedtls_ssl_set_bio(" "  ${setup} {\n    failf(data, \"mbedTLS: ssl_init failed\");\n    return CURLE_SSL_CONNECT_ERROR;\n  }\n  mbedtls_ssl_set_bio(" c "${c}")
+	file(WRITE "${f}" "${c}")
+endif()
 
 # --- images
 tdm_populate(tdm_jpeg "https://ijg.org/files/jpegsrc.v${TDM_LIBJPEG_VERSION}.tar.gz")
@@ -164,6 +179,20 @@ target_include_directories(etcpak INTERFACE "${tdm_etcpak_SOURCE_DIR}")
 
 # --- shader converter
 add_subdirectory("${TDM_PORT_DIR}/shaderconv" "${CMAKE_BINARY_DIR}/shaderconv" EXCLUDE_FROM_ALL)
+
+# --- the official installer's code, which downloads the game files: a library of its own, because the first screen has no engine
+tdm_populate(tdm_blake2 "https://github.com/BLAKE2/BLAKE2/archive/refs/tags/${TDM_BLAKE2_VERSION}.tar.gz")
+set(installer "${CMAKE_CURRENT_SOURCE_DIR}/tdm_installer")
+file(GLOB zipsync_src CONFIGURE_DEPENDS "${installer}/zipsync/*.cpp" "${installer}/zipsync/*.c")
+list(FILTER zipsync_src EXCLUDE REGEX "/(StdFilesystem|TestCreator|Fuzzer|TestsMain|HttpServer|Wildcards|CommandLine|CommandLineMain)\\.cpp$")
+add_library(gamefiles SHARED EXCLUDE_FROM_ALL "${TDM_PORT_DIR}/gamefiles/gamefiles.cpp" "${installer}/InstallerConfig.cpp" "${installer}/State.cpp" "${installer}/StoredState.cpp"
+	${zipsync_src} "${tdm_blake2_SOURCE_DIR}/ref/blake2s-ref.c")
+target_include_directories(gamefiles PRIVATE "${TDM_PORT_DIR}/gamefiles" "${installer}" "${installer}/zipsync" "${tdm_blake2_SOURCE_DIR}/ref")
+target_compile_definitions(gamefiles PRIVATE TDM_INSTALLER_EXECUTABLE_FILENAME_SUFFIX="")
+target_compile_options(gamefiles PRIVATE -fsigned-char -fvisibility=hidden)
+target_link_libraries(gamefiles PRIVATE tdm_minizip libcurl_static log)
+target_link_options(gamefiles PRIVATE -Wl,--no-undefined -Wl,--exclude-libs,ALL -Wl,--gc-sections -Wl,-z,max-page-size=16384)
+set_target_properties(gamefiles PROPERTIES CXX_STANDARD 17 LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 
 # --- once upstream has defined its target, add the port's own sources to it
 function(tdm_extend_engine)

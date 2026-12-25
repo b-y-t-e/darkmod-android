@@ -1,0 +1,66 @@
+# The official installer's code, used by port/gamefiles to download the game files.
+
+[[rule]]
+name = "installer: encrypted connections"
+why = "Android phones use networks of strangers; the server has HTTPS too"
+files = ["tdm_installer/Constants.h"]
+find = '"http://update.thedarkmod.com/'
+replace = '"https://update.thedarkmod.com/'
+min = 2
+fixed_if = '"https://update\.thedarkmod\.com/'
+
+[[rule]]
+name = "installer: https addresses are addresses"
+why = "same as above"
+files = ["tdm_installer/zipsync/Path.cpp"]
+find = 'return stdext::starts_with(path, "http://");'
+replace = 'return stdext::starts_with(path, "http://") || stdext::starts_with(path, "https://");'
+fixed_if = '"https://"'
+
+[[rule]]
+name = "installer: certificates"
+why = "Android keeps its certificates where curl does not look"
+files = ["tdm_installer/zipsync/Downloader.cpp"]
+find = "_curlHandle.reset(curl_easy_init());"
+replace = "_curlHandle.reset(curl_easy_init());\n    PrepareCurl(_curlHandle.get());"
+
+[[rule]]
+name = "installer: lost connections"
+why = "a phone changes networks; the installer asks again only after a timeout and otherwise throws away what it has; its attempts must not run out while there is no network"
+files = ["tdm_installer/zipsync/Downloader.cpp"]
+find = "if (ret == CURLE_OPERATION_TIMEDOUT) {"
+replace = "if (ConnectionLost(ret)) {"
+
+[[rule]]
+name = "installer: stop at once"
+why = "the installer notices the user's wish to stop only when data arrives, so without a connection it takes minutes"
+files = ["tdm_installer/zipsync/Downloader.cpp"]
+find = """
+        return 0;
+    };
+//-------------------- CURL callbacks: end"""
+replace = """
+        return int(Stopped());
+    };
+//-------------------- CURL callbacks: end"""
+
+[[rule]]
+name = "installer: long answers"
+why = "any of the servers could write past the end of the buffer"
+files = ["tdm_installer/zipsync/Downloader.cpp"]
+find = """sscanf(tail, "%s", boundary)"""
+replace = """sscanf(tail, "%127s", boundary)"""
+
+[[rule]]
+name = "installer: long addresses"
+why = "same as above"
+files = ["tdm_installer/zipsync/Downloader.cpp"]
+find = """sprintf(buffer, "Downloading"""
+replace = """snprintf(buffer, sizeof(buffer), "Downloading"""
+
+[[rule]]
+name = "installer: the port's functions"
+why = "declares what the rules above call"
+files = ["tdm_installer/zipsync/Downloader.cpp"]
+find = "#include <curl/curl.h>"
+replace = "#include <curl/curl.h>\n#include \"gamefiles.h\""

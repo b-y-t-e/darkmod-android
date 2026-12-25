@@ -68,13 +68,14 @@ def build(abi, build_type, target=None, keep_going=False, jobs=None):
         f"-DTDM_FFMPEG_DIR={fwd(BUILD / 'ffmpeg' / abi)}",
         f"-DFETCHCONTENT_BASE_DIR={fwd(BUILD / 'deps' / abi)}",
         "-DTDM_THIRDPARTY_ARTEFACTS=OFF", "-DCOPY_EXE=OFF", "-DENABLE_TRACY=OFF")
-    run("cmake", "--build", out, "--target", target or "TheDarkMod", *(["-j", jobs] if jobs else []), *(["--", "-k", "0"] if keep_going else []))
+    run("cmake", "--build", out, "--target", *([target] if target else ["TheDarkMod", "gamefiles"]), *(["-j", jobs] if jobs else []), *(["--", "-k", "0"] if keep_going else []))
     if target or TRIAL:
         return
     strip = next((ndk / "toolchains/llvm/prebuilt").glob("*/bin/llvm-strip*"))
     dst = ROOT / "app/app/src/main/jniLibs" / abi
     dst.mkdir(parents=True, exist_ok=True)
-    run(strip, "--strip-unneeded", "-o", dst / "libthedarkmod.so", out / "libthedarkmod.so")
+    for lib in ("libthedarkmod.so", "libgamefiles.so"):
+        run(strip, "--strip-unneeded", "-o", dst / lib, out / lib)
 
 
 if __name__ == "__main__":

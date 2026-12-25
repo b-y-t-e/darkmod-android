@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 UPSTREAM = Path(os.environ.get("TDM_UPSTREAM", ROOT / "upstream")).resolve()
 BUILD = Path(os.environ.get("TDM_BUILD", ROOT / "build")).resolve()
 TRIAL = (UPSTREAM, BUILD) != ((ROOT / "upstream").resolve(), (ROOT / "build").resolve())     # another version, which must stay out of the app
-SKIP_DIRS = {".git", "tdm_installer", "tdm_package", "CiScripts"}
+SKIP_DIRS = {".git", "tdm_package", "CiScripts"}
 
 
 def svn_revision(src):
