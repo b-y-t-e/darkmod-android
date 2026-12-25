@@ -38,6 +38,7 @@
 			android:name=".SetupActivity"
 			android:process=":setup"
 			android:launchMode="singleTask"
+			android:screenOrientation="sensorLandscape"
 			android:exported="false"
 			android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection" />
 		<provider

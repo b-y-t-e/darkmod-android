@@ -4,7 +4,7 @@
 	<string name="setup_again">Pliki gry są na miejscu (%1$s). Możesz je sprawdzić i pobrać uszkodzone albo wgrać je z folderu. Pobrane misje, ustawienia i zapisy zostaną. Jeśli pliki będą wymieniane, uruchomiona gra zostanie zamknięta, więc najpierw zapisz jej stan.</string>
 	<string name="setup_interrupted">Pliki gry są niekompletne, więc gra jeszcze się nie uruchomi. Dokończ pobieranie albo wskaż folder z grą. Ustawienia i zapisy są bezpieczne.</string>
 	<string name="setup_pick">Wybierz folder</string>
-	<string name="setup_copying">Kopiowanie: %1$s\n%2$d z %3$d MB\nNie zamykaj tego ekranu.</string>
+	<string name="setup_copying">Kopiowanie: %1$s</string>
 	<string name="setup_start">Uruchom grę</string>
 	<string name="setup_stopped">Gra zatrzymała się z powodu błędu</string>
 	<string name="setup_version">Pliki gry na tym urządzeniu pochodzą z %1$s, a aplikacja wymaga %2$s. Pobierz zmiany albo wskaż folder z tą wersją. Pobrane misje i zapisy pozostaną, ale stary zapis gra może wczytać tylko od początku misji.</string>
@@ -19,9 +19,15 @@
 	<string name="setup_download">Pobierz grę</string>
 	<string name="setup_repair">Sprawdź pliki</string>
 	<string name="setup_stop">Zatrzymaj</string>
-	<string name="setup_downloading">Pobieranie: %1$s\n%2$d z %3$d MB (%4$d%%)\nNie zamykaj tego ekranu.</string>
+	<string name="setup_downloading">Pobieranie: %1$s</string>
+	<string name="progress_size">%1$s z %2$s MB</string>
+	<string name="progress_speed">%1$s MB/s</string>
+	<string name="progress_minutes">zostało około %1$d min</string>
+	<string name="progress_hours">zostało około %1$d godz. %2$d min</string>
+	<string name="progress_seconds">została mniej niż minuta</string>
+	<string name="progress_open">Nie zamykaj tego ekranu.</string>
 	<string name="download_lists">Pobieranie listy plików z serwerów…</string>
-	<string name="download_checking">Sprawdzanie plików na urządzeniu\n%1$d z %2$d MB</string>
+	<string name="download_checking">Sprawdzanie plików na urządzeniu</string>
 	<string name="download_offline">Brak połączenia z internetem. Pobieranie ruszy dalej, gdy wróci.</string>
 	<string name="download_stopping">Zatrzymywanie…</string>
 	<string name="download_ask">Gra pochodzi z serwerów The Dark Mod i zajmuje około 5 GB. Pliki, które już tu są, zostaną wykorzystane. Możesz przerwać w dowolnej chwili i dokończyć później.</string>

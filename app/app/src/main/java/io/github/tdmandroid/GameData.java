@@ -98,7 +98,9 @@ final class GameData {
 
 		/** Returns a message for the user, or null when everything is in place or the user has stopped it. */
 		abstract String work() throws IOException;
-		/** What to show meanwhile. */
+		/** Is something being copied or downloaded right now, so that a speed makes sense? */
+		boolean moving() { return total > 0 && !stopped && !file.isEmpty(); }
+		/** What to show meanwhile, above the progress bar. */
 		abstract String status();
 
 		@Override
@@ -166,7 +168,7 @@ final class GameData {
 		Import(GameData data, Uri tree) { super(data, "import"); this.tree = tree; }
 
 		@Override String work() throws IOException { return data.copy(this); }
-		@Override String status() { return data.context.getString(R.string.setup_copying, file, done >> 20, total >> 20); }
+		@Override String status() { return data.context.getString(R.string.setup_copying, file); }
 	}
 
 	/** Returns a message for the user, or null when everything is in place. */

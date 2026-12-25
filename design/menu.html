@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Menu na telefon: makieta</title>
+<style>
+@font-face { font-family: Alegreya; font-weight: 700; src: url(../app/app/src/main/res/font/bold.ttf); }
+@font-face { font-family: Alegreya; font-weight: 500; src: url(../app/app/src/main/res/font/medium.ttf); }
+:root { --ink: #24160c; --brass: #f0b24a; --cream: #f6e3b4; --leather: #3a1a0e; --art: url(../app/app/src/main/res/drawable-nodpi/setup_back.webp); }
+* { box-sizing: border-box; }
+body { margin: 0; background: #2b2624; color: #efe6d6; font: 500 18px/1.45 Alegreya, sans-serif; }
+.page { max-width: 1240px; margin: 0 auto; padding: 22px 20px 60px; }
+h1 { font-size: 32px; line-height: 1.1; margin: 0 0 6px; }
+.page > p { margin: 0 0 14px; max-width: 78ch; }
+nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+nav button { font: inherit; color: inherit; background: none; border: 1px solid #7b6a58; border-radius: 6px; padding: 4px 12px; cursor: pointer; }
+nav button[aria-pressed=true] { background: var(--brass); color: var(--ink); border-color: var(--brass); font-weight: 700; }
+.phone { background: #0c0a09; border-radius: 34px; padding: 12px; }
+.stage { position: relative; aspect-ratio: 20 / 9; overflow: hidden; border-radius: 24px; container-type: size; background: #000 var(--art) center / cover; user-select: none; }
+.stage * { --u: calc(100cqh / 360); }
+.s { position: absolute; inset: 0; font-size: calc(17 * var(--u)); line-height: 1.25; }
+.thief { position: absolute; left: calc(18 * var(--u)); bottom: 0; height: 97%; }
+.sheet { position: absolute; color: var(--ink); background: url(../app/app/src/main/res/drawable-nodpi/setup_parchment.webp) center / 100% 100%; padding: calc(20 * var(--u)) calc(26 * var(--u)); display: flex; flex-direction: column; gap: calc(7 * var(--u)); }
+.b { font: inherit; font-weight: 700; text-align: left; color: var(--cream); background: var(--leather); border: calc(1.4 * var(--u)) solid #b9802f; border-radius: calc(7 * var(--u)); min-height: calc(46 * var(--u)); padding: 0 calc(16 * var(--u)); display: flex; align-items: center; gap: calc(10 * var(--u)); cursor: pointer; width: 100%; }
+.b small, .row small { display: block; font-weight: 500; font-size: calc(13.5 * var(--u)); opacity: .82; }
+.b.main { background: #7a3416; border-color: var(--brass); font-size: calc(21 * var(--u)); min-height: calc(58 * var(--u)); }
+.b.mid { justify-content: center; }
+.b.off { opacity: .45; }
+.b:focus, .row:focus, .tab:focus { outline: calc(3 * var(--u)) solid #ffe39a; outline-offset: calc(1.5 * var(--u)); }
+.top { position: absolute; left: 0; right: 0; top: 0; height: calc(52 * var(--u)); display: flex; align-items: center; gap: calc(8 * var(--u)); padding: 0 calc(34 * var(--u)); background: linear-gradient(#000c, #0006); }
+.top h2 { margin: 0 auto 0 calc(6 * var(--u)); font-size: calc(23 * var(--u)); color: var(--cream); }
+.back { width: calc(44 * var(--u)); height: calc(44 * var(--u)); min-height: 0; padding: 0; justify-content: center; font-size: calc(22 * var(--u)); }
+.tab { font: inherit; font-weight: 700; color: var(--cream); background: none; border: 0; border-bottom: calc(3 * var(--u)) solid transparent; height: calc(48 * var(--u)); padding: 0 calc(15 * var(--u)); cursor: pointer; opacity: .75; }
+.tab.on { opacity: 1; border-color: var(--brass); }
+.under { position: absolute; inset: calc(58 * var(--u)) calc(34 * var(--u)) calc(10 * var(--u)); display: flex; gap: calc(12 * var(--u)); }
+.list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: calc(6 * var(--u)); scrollbar-width: thin; scrollbar-color: #b9802f transparent; padding: calc(3 * var(--u)); }
+.row { font: inherit; text-align: left; color: #efe3cd; background: #120b08d9; border: calc(1 * var(--u)) solid #6d4a25; border-radius: calc(7 * var(--u)); min-height: calc(52 * var(--u)); padding: calc(5 * var(--u)) calc(14 * var(--u)); display: flex; align-items: center; gap: calc(12 * var(--u)); cursor: pointer; flex: none; width: 100%; }
+.row > span:first-child { flex: 1; font-weight: 700; }
+.row.on { background: #7a3416; border-color: var(--brass); color: #fff3d6; }
+.row em { font-style: normal; color: var(--brass); }
+.side { width: 46%; position: relative; inset: auto; }
+.side h3 { margin: 0; font-size: calc(22 * var(--u)); }
+.grow { flex: 1; overflow: hidden; }
+.pair { display: flex; gap: calc(8 * var(--u)); }
+.pick { display: flex; align-items: center; gap: calc(4 * var(--u)); }
+.pick b { min-width: calc(118 * var(--u)); text-align: center; color: var(--brass); }
+.pick i { font-style: normal; width: calc(42 * var(--u)); height: calc(42 * var(--u)); border-radius: calc(6 * var(--u)); background: var(--leather); border: calc(1 * var(--u)) solid #b9802f; display: grid; place-items: center; font-weight: 700; font-size: calc(21 * var(--u)); color: var(--cream); }
+.bar { width: calc(230 * var(--u)); height: calc(16 * var(--u)); background: #000; border: calc(1 * var(--u)) solid #b9802f; border-radius: calc(8 * var(--u)); position: relative; }
+.bar::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--v); background: linear-gradient(#f0b24a, #8a3f14); border-radius: inherit; }
+.bar::after { content: ""; position: absolute; left: var(--v); top: 50%; width: calc(28 * var(--u)); height: calc(28 * var(--u)); translate: -50% -50%; border-radius: 50%; background: var(--cream); border: calc(2 * var(--u)) solid var(--leather); }
+.game { background: linear-gradient(#0008, #000b), url(../site/game.jpg) center / cover; }
+.shot { height: calc(74 * var(--u)); aspect-ratio: 16/9; background: url(../site/game.jpg) center / cover; border-radius: calc(4 * var(--u)); flex: none; }
+.note { margin: 14px 0 0; }
+</style>
+</head>
+<body>
+<div class="page">
+<h1>Menu na telefon</h1>
+<p>Makieta do klikania. Strzałki, Enter i Esc udają pada: złota ramka zawsze pokazuje, co jest wybrane.</p>
+<nav id="nav"></nav>
+<div class="phone"><div class="stage" id="stage"></div></div>
+<p class="note" id="note"></p>
+</div>
+<script>
+const missions = [
+  ["A New Job", "Springheel, Bikerdude", "Ukończona, trudna", "Pierwsze zlecenie w nowym mieście. Dobra misja na początek: niewielka i spokojna."],
+  ["Tears of St. Lucia", "Fidcal, Springheel i inni", "Nieukończona", "Kościół ukrywa posąg, który podobno płacze. Masz go zdobyć, zanim zrobi to ktoś inny."],
+  ["Szkolenie", "The Dark Mod", "", "Nauka skradania, wspinaczki, łuku i wytrychów. Bez pośpiechu i bez straży."]];
+let chosen = 0, tab = 0;
+const top_ = (t, back, more = "") => `<div class="top"><button class="b back" data-go="${back}" aria-label="Wstecz">‹</button><h2>${t}</h2>${more}</div>`;
+const pick = (n, v, small = "") => `<div class="row" tabindex="0"><span>${n}${small ? `<small>${small}</small>` : ""}</span><span class="pick"><i>‹</i><b>${v}</b><i>›</i></span></div>`;
+const slide = (n, v) => `<div class="row" tabindex="0"><span>${n}</span><span class="bar" style="--v:${v}%"></span></div>`;
+const tabs = ["Gra", "Trudność", "Dźwięk", "Obraz", "Sterowanie"];
+const settings = [
+  pick("Napisy", "Mowa", "Co ma być napisane na dole ekranu") + pick("Pomoc przy ogłuszaniu", "Tak") + pick("Celownik łuku", "Nie") + pick("Kołysanie widoku", "Normalne") + pick("Otwieranie drzwi po wytrychu", "Tak") + pick("Język", "Polski"),
+  pick("Wzrok straży", "Wybaczający") + pick("Słuch straży", "Wybaczający") + pick("Wytrychy", "Średnie") + pick("Walka", "Normalna") + pick("Automatyczne parowanie", "Tak"),
+  slide("Głośność", 80) + slide("Muzyka i otoczenie", 60) + slide("Głos bohatera", 75) + slide("Głos narratora", 75) + pick("Muzyka w menu", "Tak"),
+  pick("Jakość", "Zrównoważona", "Płynna, zrównoważona albo ładna") + slide("Jasność", 50) + slide("Gamma", 55) + pick("Pole widzenia", "90") + pick("Rozdzielczość obrazu", "60%"),
+  `<button class="row"><span>Przyciski na ekranie i pad<small>Karta „Sterowanie”, którą już znasz</small></span><em>›</em></button>` + slide("Czułość rozglądania", 50) + slide("Wielkość przycisków", 40) + pick("Dla leworęcznych", "Nie")];
+const screens = {
+  main: ["Menu główne", "Najczęstsza rzecz jest największa: jedno dotknięcie i grasz dalej od ostatniego zapisu.", () => `<img class="thief" src="../app/app/src/main/res/drawable-nodpi/setup_thief.webp" alt="">
+    <div class="sheet" style="left:31%;right:5%;top:2.5%;bottom:2.5%;justify-content:center"><img src="../app/app/src/main/res/drawable-nodpi/setup_title.webp" alt="The Dark Mod" style="height:calc(46*var(--u));align-self:center;margin-bottom:calc(4*var(--u))">
+    <button class="b main" data-go="game"><span>Graj dalej<small>A New Job, zapis z dziś 14:32</small></span></button>
+    <button class="b" data-go="missions"><span>Misje<small>3 zainstalowane, ponad 170 do pobrania</small></span></button>
+    <div class="pair"><button class="b mid" data-go="load">Wczytaj grę</button><button class="b mid" data-go="settings">Ustawienia</button></div>
+    <div class="pair"><button class="b mid">Twórcy</button><button class="b mid">Wyjdź</button></div></div>`],
+  missions: ["Misje", "Lista na palec: duże wiersze, przewijanie ruchem. Opis i przycisk „Zagraj” są od razu obok.", () => top_("Misje", "main", `<button class="tab on">Zainstalowane</button><button class="tab" data-go="download">Do pobrania</button>`) +
+    `<div class="under"><div class="list">${missions.map((m, i) => `<button class="row ${i == chosen ? "on" : ""}" data-pick="${i}"><span>${m[0]}<small>${m[1]}</small></span>${m[2].startsWith("Uk") ? "<em>✓</em>" : ""}</button>`).join("")}</div>
+    <div class="sheet side"><h3>${missions[chosen][0]}</h3><div class="grow">${missions[chosen][3]}<br><small>${missions[chosen][2]}</small></div><button class="b main mid" data-go="start">Zagraj</button><div class="pair"><button class="b mid">O misji</button><button class="b mid">Usuń</button></div></div></div>`],
+  download: ["Pobieranie misji", "Dotykasz „Pobierz” i misja sama się instaluje. Bez zaznaczania listy i osobnego okna.", () => top_("Misje", "main", `<button class="tab" data-go="missions">Zainstalowane</button><button class="tab on">Do pobrania</button>`) +
+    `<div class="under"><div class="list"><div class="row" tabindex="0"><span style="font-weight:500;opacity:.8">Szukaj misji…</span><em>Najnowsze ▾</em></div>
+    ${[["Misja pierwsza", "Autor, 2026, 84 MB", "Pobierz"], ["Misja druga", "Autor, 2025, 212 MB", "45%"], ["Misja trzecia", "Autor, 2025, 61 MB", "Pobierz"], ["Misja czwarta", "Autor, 2024, 130 MB", "✓ Jest"]].map(m => `<div class="row" tabindex="0"><span>${m[0]}<small>${m[1]}</small></span><button class="b mid" style="width:auto;min-width:calc(104*var(--u))">${m[2]}</button></div>`).join("")}</div></div>`],
+  start: ["Przed misją", "Cele i poziom trudności na jednym ekranie. Sklep pojawia się tylko, gdy misja go ma.", () => top_("A New Job", "missions") +
+    `<div class="under"><div class="sheet side" style="width:56%"><h3>Cele</h3><div class="grow">• Znajdź i zabierz berło<br>• Zbierz łup wart co najmniej 500<br>• Nie zabijaj nikogo<br>• Wróć tam, skąd przyszedłeś</div></div>
+    <div class="list"><button class="row"><span>Łatwy</span></button><button class="row on"><span>Trudny</span><em>✓</em></button><button class="row"><span>Ekspert</span></button><button class="b" data-go="start">Sklep: 350 sztuk złota</button><button class="b main mid" data-go="game">Zacznij misję</button></div></div>`],
+  settings: ["Ustawienia", "Jeden wiersz to jedna rzecz: strzałki po bokach albo suwak. Zostają tylko ustawienia, które na telefonie coś dają.", () => top_("Ustawienia", "main", tabs.map((t, i) => `<button class="tab ${i == tab ? "on" : ""}" data-tab="${i}">${t}</button>`).join("")) +
+    `<div class="under"><div class="list">${settings[tab]}</div></div>`],
+  load: ["Zapisy", "Zapis ma obrazek, misję i godzinę. Dotknięcie wczytuje, przytrzymanie usuwa.", () => top_("Wczytaj grę", "main") +
+    `<div class="under"><div class="list">${[["Szybki zapis", "Dziś 14:32"], ["Przed skarbcem", "Dziś 14:05"], ["Początek misji", "Wczoraj 21:40"]].map((m, i) => `<button class="row ${i ? "" : "on"}" data-go="game" style="min-height:calc(86*var(--u))"><span class="shot" style="flex:none"></span><span style="flex:1;font-weight:700">${m[0]}<small>A New Job, ${m[1]}</small></span><em>›</em></button>`).join("")}</div></div>`],
+  game: ["Menu w trakcie gry", "Ten sam wygląd, gdy zatrzymasz grę.", () => `<div class="s game"></div><div class="sheet" style="left:27%;right:27%;top:3%;bottom:3%;justify-content:center">
+    <button class="b main mid" data-go="game">Wróć do gry</button><div class="pair"><button class="b mid">Zapisz</button><button class="b mid" data-go="load">Wczytaj</button></div><button class="b mid" data-go="start">Cele misji</button><div class="pair"><button class="b mid" data-go="settings">Ustawienia</button><button class="b mid">Sterowanie</button></div><button class="b mid" data-go="main">Zakończ misję</button></div>`]
+};
+let now = location.hash.slice(1) in screens ? location.hash.slice(1) : "main";
+function show(name, keep) {
+  now = name; history.replaceState(null, "", "#" + name);
+  stage.innerHTML = `<div class="s">${screens[name][2]()}</div>`;
+  note.textContent = screens[name][1];
+  nav.innerHTML = Object.keys(screens).map(k => `<button aria-pressed="${k == name}" data-go="${k}">${screens[k][0]}</button>`).join("");
+  if (!keep) (stage.querySelector(".b.main, .row.on") || stage.querySelector(".row, .b"))?.focus({ preventScroll: true });
+}
+addEventListener("click", e => {
+  const b = e.target.closest("[data-go],[data-pick],[data-tab]");
+  if (!b) return;
+  if (b.dataset.pick) { chosen = +b.dataset.pick; show(now); }
+  else if (b.dataset.tab) { tab = +b.dataset.tab; show(now); }
+  else show(b.dataset.go);
+});
+addEventListener("keydown", e => {
+  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (e.key == "Escape") stage.querySelector(".back")?.click();
+  if (!d) return;
+  e.preventDefault();
+  const from = document.activeElement.getBoundingClientRect(), x = from.x + from.width / 2, y = from.y + from.height / 2;
+  let best, least = 1e9;
+  for (const b of stage.querySelectorAll("button, [tabindex]")) {
+    const r = b.getBoundingClientRect(), dx = r.x + r.width / 2 - x, dy = r.y + r.height / 2 - y;
+    const along = d[0] ? dx * d[0] : dy * d[1], aside = d[0] ? Math.max(0, r.top - y, y - r.bottom) : Math.max(0, r.left - x, x - r.right);
+    if (b != document.activeElement && along > 4 && along + 3 * aside < least) least = along + 3 * aside, best = b;
+  }
+  best?.focus();
+});
+show(now);
+</script>
+</body>
+</html>

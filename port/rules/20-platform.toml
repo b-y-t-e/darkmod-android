@@ -130,3 +130,10 @@ why = "the engine waits for the next frame in a busy loop, which heats the phone
 files = ["framework/Common.cpp"]
 find = "//note: this is busy-wait loop"
 replace = "if ( lastFrameAstroTime + minDeltaTime - currFrameAstroTime > 2000 )\n\t\t\t\t\tstd::this_thread::sleep_for( std::chrono::microseconds( lastFrameAstroTime + minDeltaTime - currFrameAstroTime - 1500 ) );"
+
+[[rule]]
+name = "subtitles above the buttons"
+why = "the app's touch buttons and belt cover the place where the game shows them"
+files = ["game/Player.cpp"]
+find = "subtitlesGUI->UpdateSubtitles();"
+replace = "subtitlesGUI->UpdateSubtitles();\n\textern void Port_PlaceSubtitles( idUserInterface * );\n\tPort_PlaceSubtitles( subtitlesGUI );"

@@ -42,13 +42,14 @@ final class GameDownload extends GameData.Job {
 		return net.getActiveNetwork() == null ? null : net.isActiveNetworkMetered();
 	}
 
+	@Override boolean moving() { return super.moving() && !offline; }
+
 	@Override
 	String status() {
 		if (stopped) return context.getString(R.string.download_stopping);
 		if (offline) return context.getString(R.string.download_offline);
 		if (total == 0) return context.getString(R.string.download_lists);
-		return file.isEmpty() ? context.getString(R.string.download_checking, done >> 20, total >> 20)
-			: context.getString(R.string.setup_downloading, file, done >> 20, total >> 20, done * 100 / total);
+		return file.isEmpty() ? context.getString(R.string.download_checking) : context.getString(R.string.setup_downloading, file);
 	}
 
 	@Override

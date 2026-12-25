@@ -29,6 +29,7 @@
 #include "ui/DeviceContext.h"
 #include "ui/EditWindow.h"
 #include "ui/Window.h"
+#include "ui/SimpleWindow.h"
 #include "ui/UserInterfaceLocal.h"
 #include "android_port.h"
 #include "controls.h"
@@ -624,7 +625,46 @@ static void Close( idPlayer *p ) {
 		EachItem( p, [&]( const CInventoryItemPtr &item ) { if ( item->GetItemEntity() == map ) p->UseInventoryItem( EPressed, item, 0, false ); } );
 }
 
+struct WindowRect { typedef idWinRectangle idWindow::*Type; friend Type Get( WindowRect ); };
+template struct Reveal<WindowRect, &idWindow::rect>;
+struct WindowFont { typedef unsigned char idWindow::*Type; friend Type Get( WindowFont ); };
+template struct Reveal<WindowFont, &idWindow::fontNum>;
+struct SimpleRect { typedef idWinRectangle idSimpleWindow::*Type; friend Type Get( SimpleRect ); };
+template struct Reveal<SimpleRect, &idSimpleWindow::rect>;
+struct SimpleFont { typedef int idSimpleWindow::*Type; friend Type Get( SimpleFont ); };
+template struct Reveal<SimpleFont, &idSimpleWindow::fontNum>;
+
+static int subtitlesUp;		// how far above their usual place, in 1/1000 of the screen's height
+static void Place( idWinRectangle &rect, float x, float y, float w ) {
+	const idRectangle now = rect;
+	if ( now.x == x && now.y == y && now.w == w ) return;
+	rect = idRectangle( x, y, w, now.h );
+	rect.SetEval( false );
+}
+// The game puts subtitles where the app has its buttons, and on a wide screen it stretches them to both sides.
+void Port_PlaceSubtitles( idUserInterface *gui ) {
+	idWindow *all = static_cast<idUserInterfaceLocal *>( gui )->GetDesktop();
+	if ( !all ) return;
+	Place( all->*Get( WindowRect() ), 0, -0.48f * subtitlesUp, 640 );
+	const int w = Max( 1, glConfig.vidWidth ), h = Max( 1, glConfig.vidHeight );
+	const float narrow = Min( 1.0f, 16.0f * h / ( 9.0f * w ) ), text = 330 * narrow;		// enough for 50 letters; the game breaks lines after 42
+	const int font = narrow < 1 ? all->GetDC()->FindFont( va( "fonts/stone@aspect=%d:%d", w, h ) ) : -1;
+	for ( int i = 0; i < 3; i++ ) {
+		const drawWin_t box = all->FindChildByName( va( "InGameSubtitlesTextHolder%d", i ) ), line = all->FindChildByName( va( "InGameSubtitlesText%d", i ) );
+		if ( !box.win || ( !line.win && !line.simp ) ) return;		// a later version of the game has others
+		const float y = ( box.win->*Get( WindowRect() ) ).y();
+		Place( box.win->*Get( WindowRect() ), 320 - text / 2, y, text + 10 );
+		Place( line.win ? line.win->*Get( WindowRect() ) : line.simp->*Get( SimpleRect() ), 0, 0, text );
+		if ( font >= 0 && line.win ) line.win->*Get( WindowFont() ) = font;
+		if ( font >= 0 && line.simp ) line.simp->*Get( SimpleFont() ) = font;
+	}
+}
+
 static void Do( int what, int a, int b ) {
+	if ( what == ACT_SUBTITLES ) {
+		subtitlesUp = a;
+		return;
+	}
 	if ( what == ACT_LAYOUT ) {
 		leftHanded = a == 2;
 		SetLayout( a != 0 );
@@ -690,7 +730,7 @@ static void Do( int what, int a, int b ) {
 // What the player asks for with one tap. The rest ends something or tells the game about the app, so it must never get lost.
 static bool IsTap( int what, int a ) {
 	switch ( what ) {
-		case ACT_SLOW: case ACT_LAYOUT: case ACT_AWAY: case ACT_KEEP: case ACT_MENU_MOVE: return false;
+		case ACT_SLOW: case ACT_LAYOUT: case ACT_SUBTITLES: case ACT_AWAY: case ACT_KEEP: case ACT_MENU_MOVE: return false;
 		case ACT_LEAN: return a != 0;
 		default: return true;
 	}

@@ -116,6 +116,15 @@ final class Painter {
 		r[id] = d / 2 * u;
 	}
 
+	/** How far the game's subtitles have to go up to be clear of the belt and its labels, in 1/1000 of the height. They end at 416 of 480. */
+	int subtitlesUp() {
+		if (h == 0) return 0;
+		float top = y[Controls.SLOT] - r[Controls.SLOT] - 32 * u, half = Math.min(w, h * 16 / 9f) * 170 / 640;
+		float side = Math.abs(x[Controls.USE] - w / 2f) - r[Controls.USE];
+		if (half > side) top = Math.min(top, y[Controls.USE] - r[Controls.USE] - 4 * u);		// a screen that is not wide
+		return Math.max(0, Math.round((416 / 480f - top / h) * 1000));
+	}
+
 	/** The button under the finger, -1 for none. */
 	int hit(float px, float py) {
 		if (controls.actions[Controls.UPDATE] != null && news.contains(px, py)) return Controls.UPDATE;

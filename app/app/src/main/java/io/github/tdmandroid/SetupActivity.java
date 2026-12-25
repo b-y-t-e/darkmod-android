@@ -4,11 +4,17 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -24,7 +30,10 @@ public class SetupActivity extends Activity implements Updater.Screen {
 	private static GameData.Job job;
 
 	private GameData data;
-	private TextView title, text;
+	private static final int INK = 0xFF24160C;
+	private float dp;
+	private TextView title, text, open;
+	private ProgressView progress;
 	private Button download, pick, start, update;
 	private Updater updater;
 
@@ -33,19 +42,31 @@ public class SetupActivity extends Activity implements Updater.Screen {
 		super.onCreate(state);
 		getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 		data = new GameData(this);
-		int pad = (int) (24 * getResources().getDisplayMetrics().density);
-		LinearLayout box = new LinearLayout(this);
-		box.setOrientation(LinearLayout.VERTICAL);
-		box.setGravity(Gravity.CENTER);
-		box.setPadding(pad, pad, pad, pad);
+		dp = getResources().getDisplayMetrics().density;
+		Typeface medium = getResources().getFont(R.font.medium);
+		ImageView logo = new ImageView(this);
+		logo.setImageResource(R.drawable.setup_title);
+		logo.setContentDescription("The Dark Mod");
 		title = new TextView(this);
 		title.setText(R.string.setup_title);
-		title.setTextSize(24);
+		title.setTypeface(getResources().getFont(R.font.bold));
+		title.setTextSize(20);
+		title.setTextColor(INK);
 		title.setGravity(Gravity.CENTER);
 		text = new TextView(this);
+		text.setTypeface(medium);
 		text.setTextSize(16);
+		text.setTextColor(INK);
 		text.setGravity(Gravity.CENTER);
-		text.setPadding(0, pad / 2, 0, pad);
+		text.setPadding(0, px(6), 0, px(10));
+		progress = new ProgressView(this);
+		open = new TextView(this);
+		open.setTypeface(medium);
+		open.setTextSize(14);
+		open.setTextColor(0xC024160C);
+		open.setGravity(Gravity.CENTER);
+		open.setText(R.string.progress_open);
+		open.setPadding(0, 0, 0, px(8));
 		download = button(R.string.setup_download, v -> download());
 		pick = button(R.string.setup_pick, v -> {
 			Intent choose = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
@@ -54,21 +75,54 @@ public class SetupActivity extends Activity implements Updater.Screen {
 			catch (ActivityNotFoundException e) { text.setText(R.string.setup_no_picker); }
 		});
 		start = button(R.string.setup_start, v -> play());
-		LinearLayout row = new LinearLayout(this);
-		row.setGravity(Gravity.CENTER);
-		row.addView(download);
-		row.addView(pick);
-		box.addView(title);
-		box.addView(text);
-		box.addView(start, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-		box.addView(row);
 		updater = new Updater(this, this);
 		update = button(R.string.update_now, v -> updater.offer());
-		box.addView(update, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+		LinearLayout row = new LinearLayout(this);
+		row.setGravity(Gravity.CENTER);
+		for (Button b : new Button[] { start, download, pick }) row.addView(b, margins());
+
+		LinearLayout box = new LinearLayout(this);
+		box.setOrientation(LinearLayout.VERTICAL);
+		box.setGravity(Gravity.CENTER);
+		box.addView(logo, new LinearLayout.LayoutParams(px(290), px(50)));
+		for (View v : new View[] { title, text, progress, open, row }) box.addView(v, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+		LinearLayout.LayoutParams middle = margins();
+		middle.gravity = Gravity.CENTER;
+		box.addView(update, middle);
 		ScrollView page = new ScrollView(this);		// a large system font may not fit a phone held sideways
 		page.setFillViewport(true);
 		page.addView(box);
-		setContentView(page);
+
+		FrameLayout sheet = new FrameLayout(this);
+		sheet.setBackgroundResource(R.drawable.setup_parchment);
+		sheet.setPadding(px(30), px(22), px(30), px(20));		// inside the torn edges
+		sheet.addView(page);
+		ImageView back = new ImageView(this), thief = new ImageView(this);
+		back.setImageResource(R.drawable.setup_back);
+		back.setScaleType(ImageView.ScaleType.CENTER_CROP);
+		thief.setImageResource(R.drawable.setup_thief);
+		thief.setScaleType(ImageView.ScaleType.FIT_END);
+		FrameLayout all = new FrameLayout(this) {
+			@Override
+			protected void onLayout(boolean changed, int l, int t, int r, int b) {
+				int w = r - l, h = b - t, tall = Math.min(h, px(480)), wide = Math.min(w, px(660)), figure = tall * 360 / 690;
+				boolean room = w - wide >= figure * 0.45f || w > h * 1.5f;
+				if (room) wide = Math.min(wide, w - figure * 4 / 5 - 2 * px(16));
+				int all = room ? wide + figure * 4 / 5 : wide, left = (w - all) / 2 + all - wide;
+				fit(back, 0, 0, w, h);
+				thief.setVisibility(room ? VISIBLE : GONE);
+				fit(thief, left - figure * 9 / 10, h - (h - tall) / 2 - tall, figure, tall);
+				fit(sheet, left, (h - tall) / 2 + px(8), wide, tall - 2 * px(8));
+			}
+			private void fit(View v, int x, int y, int w, int h) {
+				v.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
+				v.layout(x, y, x + w, y + h);
+			}
+		};
+		all.addView(back);
+		all.addView(thief);
+		all.addView(sheet);
+		setContentView(all);
 		show();
 	}
 
@@ -109,9 +163,41 @@ public class SetupActivity extends Activity implements Updater.Screen {
 		refresh();
 	}
 
+	private int px(int units) { return Math.round(units * dp); }
+
+	private LinearLayout.LayoutParams margins() {
+		LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+		p.setMargins(px(5), px(4), px(5), px(4));
+		return p;
+	}
+
+	/** Dark leather with a brass edge; brighter under a finger or when chosen with a gamepad. */
+	private Drawable leather() {
+		StateListDrawable all = new StateListDrawable();
+		int[][] states = { { -android.R.attr.state_enabled }, { android.R.attr.state_pressed }, { android.R.attr.state_focused }, {} };
+		int[] fills = { 0x553A2114, 0xFF7A3416, 0xFF5C2A14, 0xFF3A1A0E }, edges = { 0x558A5A28, 0xFFFFD98A, 0xFFFFD98A, 0xFFB9802F };
+		for (int i = 0; i < states.length; i++) {
+			GradientDrawable d = new GradientDrawable();
+			d.setColor(fills[i]);
+			d.setCornerRadius(px(6));
+			d.setStroke(px(states[i].length == 0 || i == 0 ? 1 : 2), edges[i]);
+			all.addState(states[i], d);
+		}
+		return all;
+	}
+
 	private Button button(int label, View.OnClickListener action) {
 		Button b = new Button(this);
 		b.setText(label);
+		b.setAllCaps(false);
+		b.setTypeface(getResources().getFont(R.font.bold));
+		b.setTextSize(17);
+		b.setTextColor(0xFFF6E3B4);
+		b.setBackground(leather());
+		b.setStateListAnimator(null);
+		b.setMinHeight(px(48));
+		b.setMinimumHeight(px(48));
+		b.setPadding(px(18), px(6), px(18), px(6));
 		b.setOnClickListener(action);
 		return b;
 	}
@@ -123,11 +209,15 @@ public class SetupActivity extends Activity implements Updater.Screen {
 		boolean downloading = busy && job instanceof GameDownload;
 		download.setText(downloading ? R.string.setup_stop : data.ready() ? R.string.setup_repair : R.string.setup_download);
 		download.setEnabled(!busy || downloading && !job.stopped);
-		pick.setEnabled(!busy);
 		updateChanged();
 		start.setVisibility(!busy && data.ready() ? View.VISIBLE : View.GONE);
+		pick.setVisibility(busy ? View.GONE : View.VISIBLE);
+		title.setVisibility(busy ? View.GONE : View.VISIBLE);
+		progress.setVisibility(busy ? View.VISIBLE : View.GONE);
+		open.setVisibility(busy ? View.VISIBLE : View.GONE);
 		if (busy) {
 			text.setText(job.status());
+			progress.show(job.done, job.total, job.moving());
 			text.postDelayed(this::refresh, 300);
 		} else if (job != null) {
 			String error = job.error;

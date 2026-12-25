@@ -47,6 +47,7 @@ final class TouchOverlay extends View {
 	private int cutLeft, cutRight;
 	private long lastTouch;
 	private float size;
+	private int subtitlesUp;
 	private int padLook;		// speed in percent for the original layout, negative when up and down are swapped
 	private boolean left;
 
@@ -100,6 +101,8 @@ final class TouchOverlay extends View {
 			changed = true;
 		}
 		if (size != prefs.size || left != prefs.left) place();
+		int up = own ? painter.subtitlesUp() : 0;
+		if (started && up != subtitlesUp) Native.act(Game.DO_SUBTITLES, subtitlesUp = up, 0);
 		float idle = fingers.size() > 0 || controls.bagOpen || controls.padUsed ? 0 : Math.max(0, Math.min(1, (SystemClock.uptimeMillis() - lastTouch - 3000) / 800f));
 		if (idle != painter.idle) {
 			painter.idle = idle;

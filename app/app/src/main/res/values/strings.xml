@@ -5,7 +5,7 @@
 	<string name="setup_again">The game files are in place (%1$s). You can check them and download the damaged ones, or copy them from a folder. Downloaded missions, settings and saves stay. If files are replaced, a game in progress will be closed, so save it first.</string>
 	<string name="setup_interrupted">The game files are not complete, so the game cannot start yet. Continue the download, or choose the folder with the game. Settings and saves are safe.</string>
 	<string name="setup_pick">Choose folder</string>
-	<string name="setup_copying">Copying %1$s\n%2$d of %3$d MB\nPlease leave this screen open.</string>
+	<string name="setup_copying">Copying %1$s</string>
 	<string name="setup_start">Start game</string>
 	<string name="setup_stopped">The game stopped because of an error</string>
 	<string name="setup_version">The game files on this device are from %1$s, but this app needs %2$s. Download the changes, or choose a folder with that version. Downloaded missions and saves stay, but the game may only accept old saves from the start of the mission.</string>
@@ -20,9 +20,15 @@
 	<string name="setup_download">Download game</string>
 	<string name="setup_repair">Check files</string>
 	<string name="setup_stop">Stop</string>
-	<string name="setup_downloading">Downloading %1$s\n%2$d of %3$d MB (%4$d%%)\nPlease leave this screen open.</string>
+	<string name="setup_downloading">Downloading %1$s</string>
+	<string name="progress_size">%1$s of %2$s MB</string>
+	<string name="progress_speed">%1$s MB/s</string>
+	<string name="progress_minutes">about %1$d min left</string>
+	<string name="progress_hours">about %1$d h %2$d min left</string>
+	<string name="progress_seconds">less than a minute left</string>
+	<string name="progress_open">Please leave this screen open.</string>
 	<string name="download_lists">Getting the list of files from the servers…</string>
-	<string name="download_checking">Checking the files on this device\n%1$d of %2$d MB</string>
+	<string name="download_checking">Checking the files on this device</string>
 	<string name="download_offline">No internet connection. The download will go on when it is back.</string>
 	<string name="download_stopping">Stopping…</string>
 	<string name="download_ask">The game comes from the servers of The Dark Mod and takes about 5 GB. Files that are already here are used. You can stop at any time and continue later.</string>
