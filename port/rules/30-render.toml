@@ -14,3 +14,17 @@ why = "a DDS file larger than the texture size limit but without smaller levels 
 files = ["renderer/resources/Image_load.cpp"]
 find = "if ( uw > uploadWidth || uh > uploadHeight ) {"
 replace = "if ( i < numMipmaps - 1 && ( uw > uploadWidth || uh > uploadHeight ) ) {"
+
+[[rule]]
+name = "plain letters where a font has none with accents"
+why = "the game's handwriting and some of its menus showed boxes instead of Polish, Czech and other letters"
+files = ["renderer/resources/tr_font.cpp"]
+find = "outFont->glyphScale = readFloat();"
+replace = "outFont->glyphScale = readFloat();\n\t\textern void Port_FillFont( const char *, fontInfo_t * );\n\t\tPort_FillFont( fontName, outFont );"
+
+[[rule]]
+name = "accent of the Polish n"
+why = "the font of the menus lacks only this letter, for example in the title after a completed mission"
+files = ["ui/DeviceContext.cpp"]
+find = "PaintChar(x,y - yadj,glyph->imageWidth,glyph->imageHeight,useScale,glyph->s,glyph->t,glyph->s2,glyph->t2,glyph->glyph);"
+replace = "PaintChar(x,y - yadj,glyph->imageWidth,glyph->imageHeight,useScale,glyph->s,glyph->t,glyph->s2,glyph->t2,glyph->glyph);\n\t\t\t\textern bool Port_Accent( const fontInfo_t *, int, glyphInfo_t &, float & );\n\t\t\t\tglyphInfo_t accent;\n\t\t\t\tfloat right;\n\t\t\t\tif ( Port_Accent( useFont, *s, accent, right ) ) PaintChar( x + right * useScale, y - accent.top * useScale, accent.imageWidth, accent.imageHeight, useScale, accent.s, accent.t, accent.s2, accent.t2, accent.glyph );"

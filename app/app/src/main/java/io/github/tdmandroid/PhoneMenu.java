@@ -519,7 +519,7 @@ final class PhoneMenu extends FrameLayout {
 			MenuState.Save s = state.saves.get(0);
 			add(sheet, wide(lines(text(R.string.menu_continue), text(R.string.menu_continue_from, m.title, when(s.time)), 13.5f), true, () -> order("load", s.file)), 7);
 		} else if (m != null) add(sheet, wide(lines(text(R.string.menu_play), m.title, 13.5f), true, () -> order("play", m.id)), 7);
-		String count = getResources().getQuantityString(R.plurals.menu_installed, state.missions.size(), state.missions.size());
+		String count = activity.getResources().getQuantityString(R.plurals.menu_installed, state.missions.size(), state.missions.size());
 		add(sheet, wide(lines(text(R.string.menu_missions), state.online.isEmpty() ? text(R.string.menu_more, count) : text(R.string.menu_more_count, count, state.online.size()), 13.5f), m == null, () -> open(MISSIONS)), 7);
 		add(sheet, pair(button(R.string.menu_load, () -> open(SAVES)), button(R.string.guide_settings, () -> open(SETTINGS))), 7);
 		add(sheet, pair(button(R.string.menu_credits, () -> order("go", "CREDITS")), button(R.string.menu_quit, this::back)), 7);

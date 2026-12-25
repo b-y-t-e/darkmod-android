@@ -1,126 +1,131 @@
-# The Dark Mod na Androida
+# The Dark Mod for Android
 
-**[Pobierz aplikację](https://greysource.eu/darkmod-android/)**
+*[Polski](README.pl.md)*
 
-Oryginalny silnik gry [The Dark Mod](https://www.thedarkmod.com) (`stgatilov/darkmod_src`) skompilowany jako aplikacja APK.
-Port nie zawiera zmienionej kopii silnika, tylko **konwerter** i **warstwę Androida**, dzięki czemu nowe wersje gry można
-podstawiać jednym poleceniem.
+**[Download the app](https://greysource.eu/darkmod-android/)**
 
-```
-upstream/      źródła gry (submoduł git) – nigdy nie są edytowane
-port/rules/    reguły konwertera: co i dlaczego trzeba zmienić w źródłach
-port/src/      warstwa Androida: okno i wejście (zamiast GLFW), OpenGL → OpenGL ES, dekodowanie tekstur
-port/shaderconv/  tłumaczenie shaderów gry na GLSL ES w trakcie działania
-port/gamefiles/  pobieranie plików gry kodem oficjalnego instalatora (osobna biblioteka)
-port/cmake/    biblioteki zewnętrzne w wersjach, które podaje samo upstream
-app/           aplikacja: sterowanie dotykowe, klawiatura, pad, pobieranie i kopiowanie plików gry
-design/        makieta sterowania (HTML)
-site/          strona do pobierania aplikacji
-tools/         skrypty
-version.txt    numer wersji aplikacji, podnosi go tools/deploy.py
-```
+An unofficial Android port of [The Dark Mod](https://www.thedarkmod.com), the free stealth game inspired by the Thief series.
+It is not made or endorsed by The Dark Mod Team. It is free, with no ads and no payments.
 
-## Instalacja na telefonie
+| | |
+|---|---|
+| ![Main menu](docs/home.jpg) | ![Playing with touch controls](site/game.jpg) |
+| ![Missions](docs/missions.jpg) | ![The bag](docs/bag.jpg) |
 
-Potrzebny jest 64-bitowy telefon z Androidem 8 lub nowszym, OpenGL ES 3.1 i około 6 GB wolnego miejsca.
+- the original engine (`stgatilov/darkmod_src`, version 2.14), running on OpenGL ES
+- touch controls that show only what makes sense at the moment, and full gamepad support
+- a menu made for a phone screen, with the mission downloader
+- the game files are not included: the app downloads them from The Dark Mod's own servers, or copies them from a PC installation
 
-1. Zainstaluj APK z [greysource.eu/darkmod-android](https://greysource.eu/darkmod-android/) albo własny (`dist/tdm-android-2.14.apk`, patrz „Budowanie”).
-2. Uruchom aplikację i dotknij „Pobierz grę” (od wersji 0.4). Pobierze około 5 GB z serwerów The Dark Mod, tych samych, z których korzysta oficjalny instalator.
-   Pobieranie można przerwać i dokończyć później: gotowe paczki zostają. Ekran z postępem musi być otwarty, bo Android wstrzymuje aplikacje w tle.
-3. Pierwsze wczytanie misji trwa dłużej.
+## How the port works
 
-Przytrzymaj ikonę aplikacji i wybierz „Pliki gry”, żeby sprawdzić pliki i pobrać na nowo te uszkodzone. Zapisy, ustawienia i misje pobrane na telefonie zostają.
-Kopia zapasowa zapisów: `adb pull /sdcard/Android/data/io.github.tdmandroid/files/darkmod/fms`.
-
-Kto ma już grę na PC **w tej samej wersji** (2.14), może ją wgrać zamiast pobierać:
-   - przez USB z włączonym debugowaniem: `python tools/push_data.py D:\Games\TheDarkMod`
-     (potrzebny Python i `adb` z [SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools))
-   - albo skopiuj katalog gry do telefonu, np. do `Download/TheDarkMod`, uruchom aplikację i wskaż ten folder
-     (na czas kopiowania potrzeba dwa razy więcej miejsca; potem folder można usunąć).
-
-Gdy wyjdzie nowa wersja, w menu gry pojawi się złota ramka „Nowa wersja”. Wybranie jej pobiera nową wersję i otwiera instalator Androida.
-Zapisy, misje, ustawienia i pliki gry zostają. Aplikacja pyta o nową wersję przy uruchomieniu i wysyła przy tym tylko zwykłe zapytanie o plik `version.json`.
-
-Ustawienia jakości na start są obniżone (rozdzielczość 60%, tekstury do 512). Zmienisz je w menu gry: Ustawienia → Obraz.
-
-Język całej aplikacji i gry wybiera się w jednym miejscu: Ustawienia → Gra → Język. Na początku jest taki jak w telefonie.
-
-## Sterowanie
-
-Pełną ściągę dla pada i dotyku oraz ustawienia (wielkość, układ dla leworęcznych, szybkość rozglądania) pokazuje w grze karta
-„Sterowanie”: przycisk na ekranie pauzy i zakładka w ustawieniach.
-
-**Dotyk.** Lewa część ekranu to chodzenie: blisko środka skradanie, dalej chód, poza okręgiem bieg. Reszta ekranu to rozglądanie się,
-a dotknięcie podświetlonej rzeczy używa jej. Przyciski pojawiają się tylko wtedy, gdy mają sens, i mówią, co zrobią („Otwórz”, „Ogłusz”, „Wespnij się”).
-Dotknięcie przycisku broni wyjmuje ją lub chowa, przytrzymanie otwiera koło broni. Na pasku na dole są cztery przypięte przedmioty i torba;
-dotknięcie przedmiotu używa go (miksturę trzeba przytrzymać), a przeciągnięcie z torby na pasek przypina. Przy otwartym kole i torbie czas płynie dziesięć razy wolniej.
-Gest „wstecz” to pauza.
-
-**Pad.** Pady w układzie Xboksa działają od razu, przyciski na ekranie znikają do następnego dotknięcia. Na karcie „Sterowanie”
-otwartej padem można zmienić, co robi który przycisk, a w ustawieniach wrócić do układu pada z oryginalnej gry.
-W menu krzyżak przechodzi między pozycjami i zmienia wartości, A wybiera albo otwiera listę możliwości, B cofa, LB i RB przełączają zakładki, a X usuwa zapis. Odprawa, sklep i napisy końcowe to nadal ekrany samej gry.
-
-Działa też klawiatura z domyślnymi klawiszami gry (przedmiotu wybranego klawiszami nie widać na ekranie, wygodniej użyć torby). Mysz działa jak palec, nie obraca widoku bez wciśniętego przycisku.
-Wyjście z gry do innej aplikacji włącza pauzę. Przed dłuższą przerwą zapisz stan: Android może zamknąć aplikację w tle.
-
-## Aktualizacja do nowej wersji gry
+The repository has no modified copy of the engine. It has a **converter** and an **Android layer**, so a new version of the game
+can be put underneath with one command.
 
 ```
-python tools/update.py            # najnowsze wydanie (przed przejściem na nowe zapyta)
-python tools/update.py --check    # tylko sprawdza, czy nowa wersja pasuje
+upstream/         the game's sources (git submodule), never edited
+port/rules/       the converter's rules: what has to change in the sources, and why
+port/src/         the Android layer: window and input (instead of GLFW), OpenGL to OpenGL ES, texture decoding, the phone menu
+port/shaderconv/  translates the game's shaders to GLSL ES while the game runs
+port/gamefiles/   downloads the game files with the code of the official installer (a separate library)
+port/cmake/       third-party libraries, in the versions that upstream itself names
+app/              the app: touch controls, keyboard, gamepad, menu, downloading and copying the game files
+design/           mock-ups of the controls and the menu (HTML)
+site/             the download page
+tools/            scripts
+version.txt       the app's version, raised by tools/deploy.py
+```
+
+## Installing on a phone
+
+You need a 64-bit phone with Android 8 or newer, OpenGL ES 3.1 and about 6 GB of free space.
+
+1. Install the APK from [greysource.eu/darkmod-android](https://greysource.eu/darkmod-android/), or your own (`dist/tdm-android-2.14.apk`, see "Building").
+2. Start the app and choose "Download game". It downloads about 5 GB from The Dark Mod's servers, the same ones that the official installer uses.
+   You can stop and finish later: complete packages are kept. The screen with the progress has to stay open, because Android suspends apps in the background.
+3. Loading a mission for the first time takes longer.
+
+To check the game files and download damaged ones again, hold the app's icon and choose "Game files". Saves, settings and missions downloaded on the phone are kept.
+To back up your saves: `adb pull /sdcard/Android/data/io.github.tdmandroid/files/darkmod/fms`.
+
+If you already have the game on a PC **in the same version** (2.14), you can copy it instead of downloading:
+   - over USB with debugging turned on: `python tools/push_data.py D:\Games\TheDarkMod`
+     (needs Python and `adb` from the [SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools))
+   - or copy the game's folder to the phone, for example to `Download/TheDarkMod`, start the app and choose that folder
+     (this needs twice the space while copying; the folder can be deleted afterwards).
+
+When a new version of the app is out, a golden "New version" frame appears in the menu. Choosing it downloads the update and opens Android's installer.
+Saves, missions, settings and game files are kept. The app asks about a new version when it starts, and all it sends is an ordinary request for the file `version.json`.
+
+The initial quality settings are lowered (60% resolution, textures up to 512). Change them in Settings → Picture.
+
+The language of the app and the game is chosen in one place: Settings → Game → Language. At first it is the phone's language.
+The app's own menu is in English and Polish; the game itself has 17 languages.
+
+## Controls
+
+The "Controls" card in the game shows everything for touch and gamepad, and has settings for size, a left-handed layout and look speed.
+Open it with the button on the pause screen or from the settings.
+
+**Touch.** The left part of the screen moves you: near the centre you creep, further out you walk, outside the circle you run. The rest of the screen looks around,
+and tapping a highlighted object uses it. Buttons appear only when they make sense, and say what they will do ("Open", "Knock out", "Climb up").
+Tap the weapon button to draw or put away the weapon, hold it for the weapon wheel. The belt at the bottom has four pinned items and the bag;
+tap an item to use it (potions have to be held), drag it from the bag to the belt to pin it. While the wheel or the bag is open, time runs ten times slower.
+The "back" gesture pauses the game.
+
+**Gamepad.** Gamepads with the Xbox layout work at once, and the on-screen buttons disappear until the next touch. On the "Controls" card
+opened with the gamepad you can change what each button does, and the settings can bring back the original gamepad layout of the game.
+In the menu the D-pad moves between items and changes values, A chooses or opens a list of options, B goes back, LB and RB switch tabs, and X deletes a save.
+The briefing, the shop and the credits are still the game's own screens.
+
+A keyboard works too, with the game's default keys (an item selected with keys is not shown on the screen; the bag is more convenient).
+A mouse works like a finger and does not turn the view unless a button is held.
+Switching to another app pauses the game. Save before a longer break: Android may close the app in the background.
+
+## Updating to a new version of the game
+
+```
+python tools/update.py            # the newest release (asks before moving to a new one)
+python tools/update.py --check    # only checks whether the new version fits
 python tools/update.py --ref trunk
 ```
 
-Skrypt pobiera źródła, stosuje reguły, sprawdza na PC wszystkie shadery, kompiluje i zapisuje APK w `dist/`.
-Gałąź nowego wydania powstaje już na czas beta-testów, więc sprawdź na thedarkmod.com, czy ta wersja jest dostępna dla graczy.
-Jeśli autorzy gry zmienią fragment, którego dotyczy reguła, konwerter zatrzymuje się i podaje jej nazwę oraz powód,
-a `upstream/` wraca do działającej wersji. Wtedy wystarczy poprawić wskazane reguły w `port/rules/` i powtórzyć polecenie.
-Przy większych zmianach w grze (nowa biblioteka, nowe funkcje OpenGL) poprawki może wymagać też `port/cmake/` albo `port/src/`.
-Po udanej aktualizacji zapisz nową wersję w historii projektu: `git add upstream port`, potem `git commit`.
-Bez tego `git submodule update` wróci do poprzedniej.
-Po instalacji nowego APK potrzebne są pliki gry w nowej wersji. Aplikacja sama o to poprosi i pobierze tylko to, co się zmieniło. Pobrane misje, ustawienia i zapisy zostają,
-ale zapis ze starszej wersji gra może wczytać tylko od początku misji, więc najlepiej najpierw dokończyć zaczętą misję.
+The script fetches the sources, applies the rules, checks all shaders on the PC, compiles, and puts the APK in `dist/`.
+The branch of a new release already exists during its beta tests, so check on thedarkmod.com whether that version is available to players.
+If the game's authors change code that a rule is about, the converter stops and gives the rule's name and reason,
+and `upstream/` goes back to the working version. Correct the rules in `port/rules/` and run the command again.
+Larger changes in the game (a new library, new OpenGL functions) may also need work in `port/cmake/` or `port/src/`.
+After a successful update, record the new version: `git add upstream port`, then `git commit`.
+Without that, `git submodule update` goes back to the previous one.
+The new APK needs the game files of the new version. The app asks for them itself and downloads only what has changed. Downloaded missions, settings and saves are kept,
+but the game can load a save from an older version only from the start of the mission, so it is best to finish a mission first.
 
-## Wydanie nowej wersji
+## Building
 
-```
-python tools/deploy.py            # podnosi version.txt, buduje APK i wysyła go razem ze stroną
-python tools/deploy.py --page     # sama strona; także dokończenie przerwanego wysyłania
-```
-
-Trafia to na [greysource.eu/darkmod-android](https://greysource.eu/darkmod-android/). Najpierw idzie APK, potem strona i `version.json`, z którego zainstalowane
-aplikacje dowiadują się o wydaniu, a na końcu znikają z serwera **wszystkie** inne pliki z tego katalogu. Dane konta FTP nie są w repozytorium:
-skrypt czyta `../sync/ftp_credentials.json` albo plik podany w zmiennej `DARKMOD_FTP`. Skrypt odmawia, gdy na serwerze jest już nowsza wersja
-niż w `version.txt`. Po wydaniu zapisz i wypchnij zmiany (`version.txt` też),
-bo strona odsyła po źródła na GitHuba.
-
-Aktualizacje działają tylko wtedy, gdy każde wydanie ma ten sam podpis, więc **zrób kopię `~/.android/debug.keystore`**. Bez tego pliku użytkownicy musieliby
-odinstalować aplikację i pobrać pliki gry od nowa.
-Kopia zainstalowana z Google Play nie sprawdza aktualizacji sama. Przed wysłaniem tam aplikacji usuń z `AndroidManifest.xml` uprawnienie
-`REQUEST_INSTALL_PACKAGES` i `UpdateProvider`, a z kodu `Updater` i `Release`, bo sklep ich nie przyjmuje.
-
-## Budowanie
-
-Wymagania: Python 3.12+, CMake 3.25+, Ninja, Git, gcc lub clang dla PC (na Windows MinGW-w64 gcc), JDK 17–24, Android SDK (platforma 36) z NDK 26 lub nowszym,
-około 5 GB wolnego miejsca. Na Linuksie zamiast `python` może być potrzebne `python3`.
-Na Windows ścieżka do projektu nie może zawierać polskich liter.
+You need Python 3.12+, CMake 3.25+, Ninja, Git, gcc or clang for the PC (on Windows MinGW-w64 gcc), JDK 17–24, the Android SDK (platform 36) with NDK 26 or newer,
+and about 5 GB of free space. On Linux you may need `python3` instead of `python`.
+On Windows the path to the project must have only ASCII characters.
 
 ```
 git submodule update --init
-python tools/build.py                                     # telefony (arm64)
-python tools/build.py --abi arm64-v8a --abi x86_64        # także emulator
-python tools/smoke_test.py --saveload --background        # test na podłączonym urządzeniu
+python tools/build.py                                     # phones (arm64)
+python tools/build.py --abi arm64-v8a --abi x86_64        # also the emulator
+python tools/smoke_test.py --saveload --background        # a test on a connected device
 ```
 
-APK jest podpisany lokalnym kluczem debugowania, czyli nadaje się do własnego użytku, a nie do sklepu.
-APK z innego komputera ma inny klucz i nie zaktualizuje już zainstalowanej aplikacji; skopiuj wtedy plik `~/.android/debug.keystore`.
+The APK is signed with the local debug key. An APK built on another computer has another key and cannot update an app that is already installed.
 
-Błędy grafiki na konkretnym telefonie: `adb shell setprop debug.tdm.gl 1`, uruchom grę i obejrzyj `adb logcat -s tdm-gl`.
+For graphics problems on a particular phone: `adb shell setprop debug.tdm.gl 1`, start the game and look at `adb logcat -s tdm-gl`.
 
-## Licencje
+Releasing a new version (`tools/deploy.py`) is described in the [Polish README](README.pl.md#wydanie-nowej-wersji).
 
-Silnik: GPL v3 (z dodatkowymi warunkami id Software, patrz `upstream/LICENSE.txt`), więc udostępniając APK, trzeba udostępnić też te źródła.
-Pliki gry mają osobną licencję (CC BY-NC-SA 3.0) i nie są częścią tego projektu. Wyjątkiem są obrazki na przyciskach
-(`app/app/src/main/res/drawable-nodpi/`), zrobione z modeli i tekstur gry, więc obowiązuje je ta sama licencja:
-autorzy to The Dark Mod Team, a obrazków nie wolno używać komercyjnie.
-Czcionka Alegreya Sans: SIL Open Font License, patrz `app/app/src/main/assets/AlegreyaSans-OFL.txt`.
+## Licences
+
+- **Engine and this port:** [GPL v3](LICENSE). The engine also has additional terms of id Software, see [`upstream/LICENSE.txt`](https://github.com/stgatilov/darkmod_src/blob/trunk/LICENSE.txt).
+  Whoever shares the APK also has to share these sources.
+- **Game files:** not part of this repository. They belong to The Dark Mod Team and are under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/); missions belong to their authors.
+- **Pictures from the game:** the button and menu images (`app/app/src/main/res/drawable-nodpi/`), the screenshots (`docs/`) and the images in `site/` are made from the game's
+  models and textures, so CC BY-NC-SA 3.0 applies to them too: the authors are The Dark Mod Team, and commercial use is not allowed.
+- **Alegreya Sans font:** SIL Open Font License, see `app/app/src/main/assets/AlegreyaSans-OFL.txt`.
+
+The Dark Mod is the work of [The Dark Mod Team](https://www.thedarkmod.com). Thank you for this game!
