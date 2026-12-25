@@ -9,3 +9,9 @@ __pycache__/
 
 # mTiles workspace state
 .mtiles/
+
+# mTiles workspace state
+.claude/skills/mtiles-subtasks/
+
+# mTiles workspace state
+.claude/skills/mtiles-workflows/
