@@ -75,8 +75,9 @@
 	<string name="set_doors">Doors open once the lock is picked</string>
 	<string name="set_bodies">Search bodies when touched</string>
 	<string name="set_headbob">Head movement while walking</string>
-	<string name="set_language">Language of the game</string>
-	<string name="set_language_about">Menus and texts; speech stays English</string>
+	<string name="set_language">Language</string>
+	<string name="set_language_about">Menus, controls and texts of the game; speech stays English</string>
+	<string name="set_language_more">The app\'s own menu is in English and Polish. With other languages it stays English.</string>
 	<string name="set_vision">Eyesight of guards</string>
 	<string name="vision_names">Nearly blind;Forgiving;Challenging;Hardcore</string>
 	<string name="set_hearing">Hearing of guards</string>

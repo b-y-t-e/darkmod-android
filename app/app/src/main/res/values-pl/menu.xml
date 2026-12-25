@@ -75,8 +75,9 @@
 	<string name="set_doors">Drzwi otwierają się po otwarciu zamka</string>
 	<string name="set_bodies">Przeszukuj ciała od razu po dotknięciu</string>
 	<string name="set_headbob">Kołysanie obrazu w marszu</string>
-	<string name="set_language">Język gry</string>
-	<string name="set_language_about">Menu i teksty; mowa zostaje angielska</string>
+	<string name="set_language">Język</string>
+	<string name="set_language_about">Menu, sterowanie i teksty gry; mowa zostaje angielska</string>
+	<string name="set_language_more">Menu aplikacji jest po polsku i po angielsku. Przy innych językach pozostaje angielskie.</string>
 	<string name="set_vision">Wzrok strażników</string>
 	<string name="vision_names">Prawie ślepi;Wyrozumiały;Wymagający;Bezlitosny</string>
 	<string name="set_hearing">Słuch strażników</string>

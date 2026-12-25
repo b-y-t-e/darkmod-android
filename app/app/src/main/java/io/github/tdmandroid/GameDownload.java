@@ -31,7 +31,7 @@ final class GameDownload extends GameData.Job {
 
 	GameDownload(GameData data, Context context) {
 		super(data, "download");
-		this.context = context.getApplicationContext();
+		this.context = Language.of(context.getApplicationContext());
 		repair = data.ready();
 		folder = new File(context.getFilesDir(), "download");		// Android empties the cache folder when space gets short
 	}

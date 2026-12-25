@@ -25,6 +25,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
@@ -75,7 +76,7 @@ final class PhoneMenu extends FrameLayout {
 	private Runnable after;					// when that one is finished
 	private boolean saving, byName, frame;	// frame: the gamepad or a keyboard is used, so show what is chosen
 	private String mission = "", search = "";
-	private View chosen, prefer;
+	private View chosen, prefer, under;		// under: what was chosen before the question
 	private ScrollView scroller;
 	private Runnable cancel;				// what "back" does to the question
 	private boolean deleting;				// files, on the other thread
@@ -158,6 +159,12 @@ final class PhoneMenu extends FrameLayout {
 			version = game.menu;
 			state.read(Native.menu());
 			if (sent < 0) sent = awaited = state.done;		// this screen was closed and opened again, the engine went on
+			if (!state.language.isEmpty() && !state.language.equals(Language.saved(activity))) {
+				Language.save(activity, state.language);
+				((Language.Screen) activity).speak();
+				way = -1;
+				controls.touch();
+			}
 		}
 		int now = game.is(Game.LOADING) ? GAMES_OWN : state.screen;
 		if (now == GAMES_OWN && waiting() && state.way != MenuState.WAY_ANSWER && game.is(Game.MENU) && !game.is(Game.LOADING)) now = root;		// it is on its way to somewhere else
@@ -239,7 +246,7 @@ final class PhoneMenu extends FrameLayout {
 			case SAVES: case FAILED: return s + state.saveLines;
 			case GOALS: return s + state.goalLines;
 			case NOTES: return s + state.notesOf;
-			case SETTINGS: return s + values.size() + waiting();
+			case SETTINGS: return s + values.size() + (values.keySet().containsAll(asked) || waiting());		// asked again when that was not possible
 			default: return s;
 		}
 	}
@@ -434,8 +441,20 @@ final class PhoneMenu extends FrameLayout {
 		List<View> all = targets();
 		chosen = at >= 0 && at < all.size() ? all.get(at) : prefer != null ? prefer : all.isEmpty() ? null : all.get(Math.min(1, all.size() - 1));
 		ScrollView s = scroller;
-		if (s != null && down > 0) s.post(() -> s.scrollTo(0, down));
-		else if (s != null && prefer != null && inside(prefer, s)) post(() -> reveal(prefer));
+		if (s != null && down > 0) beforeDrawing(s, () -> s.scrollTo(0, down));
+		else if (s != null && prefer != null && inside(prefer, s)) beforeDrawing(s, () -> reveal(prefer));
+	}
+
+	/** Once the sizes are known, but before anything is seen: the list must not jump. */
+	private static void beforeDrawing(View v, Runnable work) {
+		v.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+			@Override
+			public boolean onPreDraw() {
+				v.getViewTreeObserver().removeOnPreDrawListener(this);
+				work.run();
+				return true;
+			}
+		});
 	}
 
 	private void open(int next) {
@@ -808,12 +827,13 @@ final class PhoneMenu extends FrameLayout {
 		int name, about;
 		abstract String value();
 		abstract void step(int way);
+		String[] options() { return null; }		// more than two are chosen from a list
+		int now() { return -1; }				// which of them
+		void pick(int i) {}
 		float part() { return -1; }			// the place of a slider, 0 to 1
 		void set(float part) {}
 	}
 
-	private static final String[] LANGUAGES = { "english", "polish", "german", "french", "spanish", "italian", "portuguese", "czech", "slovak", "hungarian", "romanian", "russian", "dutch", "danish", "swedish", "turkish", "catalan" };
-	private static final String[] LANGUAGE_NAMES = { "English", "Polski", "Deutsch", "Fran\u00e7ais", "Espa\u00f1ol", "Italiano", "Portugu\u00eas", "\u010ce\u0161tina", "Sloven\u010dina", "Magyar", "Rom\u00e2n\u0103", "\u0420\u0443\u0441\u0441\u043a\u0438\u0439", "Nederlands", "Dansk", "Svenska", "T\u00fcrk\u00e7e", "Catal\u00e0" };
 	/** Resolution, bloom, detail of distant things. */
 	private static final String[] QUALITY = { "r_fboResolution", "r_bloom", "tdm_lod_bias" };
 	private static final String[][] QUALITIES = { { "0.5", "0", "0.75" }, { "0.6", "0", "1" }, { "0.8", "1", "1.5" } };
@@ -840,6 +860,8 @@ final class PhoneMenu extends FrameLayout {
 		String[] all = numbers.split(";"), words = text(names).split(";");
 		ask(cvar);
 		Setting s = new Setting() {
+			@Override String[] options() { return words; }
+			@Override
 			int now() {
 				for (int i = 0; i < all.length; i++) if (equal(cvar, all[i])) return i;
 				return -1;
@@ -851,7 +873,11 @@ final class PhoneMenu extends FrameLayout {
 					say(text(R.string.set_parry_master), 3000);
 					return;
 				}
-				String next = all[(Math.max(0, now()) + way + all.length) % all.length];
+				pick((Math.max(0, now()) + way + all.length) % all.length);
+			}
+			@Override
+			void pick(int i) {
+				String next = all[i];
 				if (command == null) PhoneMenu.this.set(cvar, next);
 				else {
 					values.put(cvar, next);
@@ -874,11 +900,11 @@ final class PhoneMenu extends FrameLayout {
 	private Setting slider(int name, String cvar, float low, float high, float step, boolean percent) {
 		ask(cvar);
 		Setting s = new Setting() {
-			float now() { return Math.max(low, Math.min(high, number(cvar, low))); }
-			@Override String value() { return percent ? Math.round(part() * 100) + "%" : step >= 1 ? String.valueOf(Math.round(now())) : String.format(Locale.getDefault(), "%.1f", now()); }
-			@Override float part() { return (now() - low) / (high - low); }
+			float at() { return Math.max(low, Math.min(high, number(cvar, low))); }
+			@Override String value() { return percent ? Math.round(part() * 100) + "%" : step >= 1 ? String.valueOf(Math.round(at())) : String.format(Locale.getDefault(), "%.1f", at()); }
+			@Override float part() { return (at() - low) / (high - low); }
 			@Override void set(float part) { put(low + Math.round(part * (high - low) / step) * step); }
-			@Override void step(int way) { put(now() + way * step); }
+			@Override void step(int way) { put(at() + way * step); }
 			private void put(float to) {
 				String next = String.format(Locale.ROOT, "%.2f", Math.max(low, Math.min(high, to)));
 				if (!next.equals(values.get(cvar))) PhoneMenu.this.set(cvar, next);
@@ -892,6 +918,8 @@ final class PhoneMenu extends FrameLayout {
 		for (String q : QUALITY) ask(q);
 		String[] words = text(R.string.quality_names).split(";");
 		Setting s = new Setting() {
+			@Override String[] options() { return words; }
+			@Override
 			int now() {
 				for (int i = 0; i < QUALITIES.length; i++) {
 					boolean all = true;
@@ -901,9 +929,9 @@ final class PhoneMenu extends FrameLayout {
 				return -1;
 			}
 			@Override String value() { return now() < 0 ? text(R.string.quality_own) : words[now()]; }
+			@Override void step(int way) {}
 			@Override
-			void step(int way) {
-				int next = now() < 0 ? 1 : (now() + way + QUALITIES.length) % QUALITIES.length;
+			void pick(int next) {
 				for (int k = 0; k < QUALITY.length; k++) PhoneMenu.this.set(QUALITY[k], QUALITIES[next][k]);
 				built = "";		// the resolution has a row of its own
 			}
@@ -915,9 +943,11 @@ final class PhoneMenu extends FrameLayout {
 
 	private Setting language() {
 		Setting s = new Setting() {
-			int now() { return Math.max(0, java.util.Arrays.asList(LANGUAGES).indexOf(state.language)); }
-			@Override String value() { return LANGUAGE_NAMES[now()]; }
-			@Override void step(int way) { order("language", "to " + LANGUAGES[(now() + way + LANGUAGES.length) % LANGUAGES.length]); }
+			@Override String[] options() { return Language.NAMES; }
+			@Override int now() { return Math.max(0, Language.ALL.indexOf(state.language)); }
+			@Override String value() { return Language.NAMES[now()]; }
+			@Override void step(int way) {}
+			@Override void pick(int i) { if (i != now()) order("language", "to " + Language.ALL.get(i)); }
 		};
 		s.name = R.string.set_language;
 		s.about = R.string.set_language_about;
@@ -939,10 +969,10 @@ final class PhoneMenu extends FrameLayout {
 
 	private Setting[] settingsOf(int tab) {
 		switch (tab) {
-			case 0: return new Setting[] {
+			case 0: return new Setting[] { language(),
 				choice(R.string.set_subtitles, R.string.set_subtitles_about, "tdm_subtitles", "0;1;2", R.string.subtitles_names, null), yes(R.string.set_blackjack, 0, "tdm_blackjack_indicate"),
 				yes(R.string.set_bow, 0, "tdm_bow_aimer"), yes(R.string.set_doors, 0, "tdm_door_auto_open_on_unlock"), yes(R.string.set_bodies, 0, "tdm_autosearch_bodies"),
-				slider(R.string.set_headbob, "pm_headbob_mod", 0, 1, 0.1f, true), language() };
+				slider(R.string.set_headbob, "pm_headbob_mod", 0, 1, 0.1f, true) };
 			case 1:
 				ask(NO_PARRY);
 				return new Setting[] {
@@ -1013,6 +1043,16 @@ final class PhoneMenu extends FrameLayout {
 			row = row(title, false, null, right);
 			row.setOnClickListener(v -> {});		// so that the gamepad finds it
 			row.setSoundEffectsEnabled(false);
+		} else if (s.options() != null && s.options().length > 2) {
+			value.setSingleLine();
+			value.setEllipsize(android.text.TextUtils.TruncateAt.END);
+			right.setBackground(box(LEATHER, EDGE, 1));		// selected together with its row
+			right.setPadding(px(12), 0, px(12), 0);
+			right.addView(value, size(0, OWN, 1, 0, 0));
+			right.addView(mark("\u25BE"), size(OWN, OWN, 0, 6, 0));
+			row = row(title, false, () -> choose(s));
+			row.addView(right, size(px(246), px(42), 0, 12, 0));
+			return row;
 		} else {
 			adjust = way -> {
 				s.step(way);
@@ -1040,8 +1080,51 @@ final class PhoneMenu extends FrameLayout {
 
 	// ------------------------------------------------------------ questions and short messages
 
+	/** A list of everything that a setting may be. */
+	private void choose(Setting s) {
+		if (waiting()) return;
+		String[] all = s.options();
+		int now = s.now(), columns = all.length > 8 ? 3 : 1;
+		LinearLayout sheet = parchment(), list = stack(true), line = null;
+		sheet.setPadding(px(26), px(14), px(26), px(16));
+		TextView title = words(text(s.name), 21, INK, bold);
+		title.setGravity(Gravity.CENTER);
+		add(sheet, title, 0);
+		if (s.name == R.string.set_language) {
+			TextView more = words(text(R.string.set_language_more), 13.5f, INK, medium);
+			more.setGravity(Gravity.CENTER);
+			add(sheet, more, 0);
+		}
+		View first = null;
+		for (int i = 0; i < all.length; i++) {
+			int to = i;
+			TextView b = button(i == now ? "\u2713  " + all[i] : all[i], false, () -> {
+				close();
+				s.pick(to);
+				built = "" + screen + "\t";		// shown anew, at the same place
+			});
+			b.setMinHeight(0);
+			b.setPadding(px(6), 0, px(6), 0);
+			b.setSingleLine();
+			if (i == now) b.setBackground(skin(CHOSEN, BRASS, 1.6f));
+			if (first == null || i == now) first = b;
+			if (i % columns == 0) {
+				line = stack(false);
+				add(list, line, 5);
+			}
+			line.addView(b, size(0, px(columns > 1 ? 37 : 42), 1, i % columns == 0 ? 0 : 6, 0));
+		}
+		for (int i = all.length; i % columns != 0; i++) line.addView(new View(activity), size(0, 1, 1, 6, 0));
+		ScrollView page = scroller, room = scroll(list);
+		scroller = page;
+		room.setScrollbarFadingEnabled(true);
+		add(sheet, room, 8);
+		View at = first;
+		ask(sheet, columns > 1 ? 480 : 340, at, null);
+		beforeDrawing(room, () -> reveal(at));
+	}
+
 	private void question(String title, String text, String[] answers, Runnable[] work, Runnable back) {
-		front.removeAllViews();
 		LinearLayout sheet = parchment();
 		sheet.setGravity(Gravity.CENTER);
 		if (title != null && !title.isEmpty()) {
@@ -1068,7 +1151,17 @@ final class PhoneMenu extends FrameLayout {
 			if (first == null) first = b;
 		}
 		add(sheet, row, 0);
-		front.addView(sheet, new LayoutParams(px(440), OWN, Gravity.CENTER));
+		ask(sheet, 440, first, back);
+	}
+	/** Put it over the screen until it is answered. */
+	private void ask(View sheet, int width, View first, Runnable back) {
+		if (!asking) under = chosen;
+		front.removeAllViews();
+		LayoutParams p = new LayoutParams(px(width), OWN, Gravity.CENTER);
+		p.topMargin = p.bottomMargin = px(6);
+		sheet.setClickable(true);		// only a touch beside it closes it
+		sheet.setSoundEffectsEnabled(false);
+		front.addView(sheet, p);
 		front.setVisibility(VISIBLE);
 		front.setOnClickListener(v -> back());
 		asking = true;
@@ -1095,7 +1188,8 @@ final class PhoneMenu extends FrameLayout {
 		front.setVisibility(GONE);
 		front.removeAllViews();
 		List<View> all = targets();
-		chosen = prefer != null ? prefer : all.isEmpty() ? null : all.get(0);
+		chosen = under != null && all.contains(under) ? under : prefer != null ? prefer : all.isEmpty() ? null : all.get(0);
+		under = null;
 	}
 
 	private void say(String s, int ms) {
@@ -1192,7 +1286,7 @@ final class PhoneMenu extends FrameLayout {
 		if (best != null) {
 			chosen = best;
 			reveal(best);
-		} else if (dy != 0 && scroller != null) scroller.smoothScrollBy(0, dy * px(90));
+		} else if (dy != 0 && scroller != null && !asking) scroller.smoothScrollBy(0, dy * px(90));
 		mark();
 	}
 	void scroll(float part) { if (scroller != null && !asking) scroller.scrollBy(0, Math.round(part * 14 * u)); }

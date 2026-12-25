@@ -43,6 +43,8 @@ Zapisy, misje, ustawienia i pliki gry zostają. Aplikacja pyta o nową wersję p
 
 Ustawienia jakości na start są obniżone (rozdzielczość 60%, tekstury do 512). Zmienisz je w menu gry: Ustawienia → Obraz.
 
+Język całej aplikacji i gry wybiera się w jednym miejscu: Ustawienia → Gra → Język. Na początku jest taki jak w telefonie.
+
 ## Sterowanie
 
 Pełną ściągę dla pada i dotyku oraz ustawienia (wielkość, układ dla leworęcznych, szybkość rozglądania) pokazuje w grze karta
@@ -56,7 +58,7 @@ Gest „wstecz” to pauza.
 
 **Pad.** Pady w układzie Xboksa działają od razu, przyciski na ekranie znikają do następnego dotknięcia. Na karcie „Sterowanie”
 otwartej padem można zmienić, co robi który przycisk, a w ustawieniach wrócić do układu pada z oryginalnej gry.
-W menu krzyżak przechodzi między pozycjami i zmienia wartości, A wybiera, B cofa, LB i RB przełączają zakładki, a X usuwa zapis. Odprawa, sklep i napisy końcowe to nadal ekrany samej gry.
+W menu krzyżak przechodzi między pozycjami i zmienia wartości, A wybiera albo otwiera listę możliwości, B cofa, LB i RB przełączają zakładki, a X usuwa zapis. Odprawa, sklep i napisy końcowe to nadal ekrany samej gry.
 
 Działa też klawiatura z domyślnymi klawiszami gry (przedmiotu wybranego klawiszami nie widać na ekranie, wygodniej użyć torby). Mysz działa jak palec, nie obraca widoku bez wciśniętego przycisku.
 Wyjście z gry do innej aplikacji włącza pauzę. Przed dłuższą przerwą zapisz stan: Android może zamknąć aplikację w tle.

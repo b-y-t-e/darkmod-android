@@ -34,7 +34,7 @@ final class GameData {
 	private static final String INSTALLED = ".zipsync/lastinstall.ini", MANIFEST = "manifest.iniz";		// notes of the official installer
 	private final Context context;
 
-	GameData(Context context) { this.context = context.getApplicationContext(); }
+	GameData(Context context) { this.context = Language.of(context.getApplicationContext()); }
 
 	File dir() { return new File(context.getExternalFilesDir(null), "darkmod"); }
 

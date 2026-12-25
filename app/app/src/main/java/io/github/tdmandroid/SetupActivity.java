@@ -1,6 +1,5 @@
 package io.github.tdmandroid;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -24,7 +23,7 @@ import android.widget.TextView;
  * files are needed and by the "import" shortcut of the app icon. Lives in its own process, because
  * the engine's process ends whenever the game does.
  */
-public class SetupActivity extends Activity implements Updater.Screen {
+public class SetupActivity extends Language.Screen implements Updater.Screen {
 	static final String ERROR = "error";
 	private static final int PICK_FOLDER = 1;
 	private static GameData.Job job;

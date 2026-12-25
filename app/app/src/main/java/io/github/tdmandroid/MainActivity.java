@@ -1,6 +1,5 @@
 package io.github.tdmandroid;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.hardware.input.InputManager;
 import android.media.AudioAttributes;
@@ -27,7 +26,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
-public class MainActivity extends Activity implements SurfaceHolder.Callback {
+public class MainActivity extends Language.Screen implements SurfaceHolder.Callback {
 	private static final long ENGINE_STACK = 64L << 20;	// desktop builds rely on a large main-thread stack
 	private static boolean engineStarted;
 	private boolean backTaken, menuKey;
@@ -47,6 +46,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
 		getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 		data = new GameData(this);
 		if (engineStarted || data.ready()) {
+			Language.first(this, new File(data.dir(), "Darkmod.cfg"));
+			speak();
 			showGame();
 			pad = new PadState(overlay.pad);
 			getSystemService(InputManager.class).registerInputDeviceListener(pad, null);
@@ -181,7 +182,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
 			catch (IOException e) { android.util.Log.w("tdm", "cannot read launch_args.txt", e); }
 			file.delete();
 		}
-		return ("+set fs_basepath " + dir + " +set fs_savepath " + dir + " +set r_fullscreen 2 " + extra).trim().split("\\s+");
+		return ("+set fs_basepath " + dir + " +set fs_savepath " + dir + " +set r_fullscreen 2 +set sys_lang " + Language.saved(this) + " " + extra).trim().split("\\s+");
 	}
 
 	/** Starting quality for phones; written once, later changes in the game's menu are kept. */
