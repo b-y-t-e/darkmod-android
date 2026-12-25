@@ -38,15 +38,15 @@ Kto ma już grę na PC **w tej samej wersji** (2.14), może ją wgrać zamiast p
    - albo skopiuj katalog gry do telefonu, np. do `Download/TheDarkMod`, uruchom aplikację i wskaż ten folder
      (na czas kopiowania potrzeba dwa razy więcej miejsca; potem folder można usunąć).
 
-Gdy wyjdzie nowa wersja, w menu gry pojawi się złota ramka „Nowa wersja”. Dotknięcie (na padzie X) pobiera ją i otwiera instalator Androida.
+Gdy wyjdzie nowa wersja, w menu gry pojawi się złota ramka „Nowa wersja”. Wybranie jej pobiera nową wersję i otwiera instalator Androida.
 Zapisy, misje, ustawienia i pliki gry zostają. Aplikacja pyta o nową wersję przy uruchomieniu i wysyła przy tym tylko zwykłe zapytanie o plik `version.json`.
 
-Ustawienia jakości na start są obniżone (rozdzielczość 60%, tekstury do 512). Zmienisz je w menu gry: Settings → Video.
+Ustawienia jakości na start są obniżone (rozdzielczość 60%, tekstury do 512). Zmienisz je w menu gry: Ustawienia → Obraz.
 
 ## Sterowanie
 
 Pełną ściągę dla pada i dotyku oraz ustawienia (wielkość, układ dla leworęcznych, szybkość rozglądania) pokazuje w grze karta
-„Sterowanie”: ikona pada w menu gry i na ekranie pauzy.
+„Sterowanie”: przycisk na ekranie pauzy i zakładka w ustawieniach.
 
 **Dotyk.** Lewa część ekranu to chodzenie: blisko środka skradanie, dalej chód, poza okręgiem bieg. Reszta ekranu to rozglądanie się,
 a dotknięcie podświetlonej rzeczy używa jej. Przyciski pojawiają się tylko wtedy, gdy mają sens, i mówią, co zrobią („Otwórz”, „Ogłusz”, „Wespnij się”).
@@ -56,7 +56,7 @@ Gest „wstecz” to pauza.
 
 **Pad.** Pady w układzie Xboksa działają od razu, przyciski na ekranie znikają do następnego dotknięcia. Na karcie „Sterowanie”
 otwartej padem można zmienić, co robi który przycisk, a w ustawieniach wrócić do układu pada z oryginalnej gry.
-W menu gry krzyżak przeskakuje między pozycjami, lewa gałka przesuwa kursor, A wybiera, a B cofa; w trakcie misji B wraca do gry.
+W menu krzyżak przechodzi między pozycjami i zmienia wartości, A wybiera, B cofa, LB i RB przełączają zakładki, a X usuwa zapis. Odprawa, sklep i napisy końcowe to nadal ekrany samej gry.
 
 Działa też klawiatura z domyślnymi klawiszami gry (przedmiotu wybranego klawiszami nie widać na ekranie, wygodniej użyć torby). Mysz działa jak palec, nie obraca widoku bez wciśniętego przycisku.
 Wyjście z gry do innej aplikacji włącza pauzę. Przed dłuższą przerwą zapisz stan: Android może zamknąć aplikację w tle.

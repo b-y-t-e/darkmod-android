@@ -73,6 +73,7 @@ static idPhysics_Player *Body( idPlayer *p ) { return static_cast<idPhysics_Play
 // ------------------------------------------------------------ pause: an empty in-game GUI stops the game and leaves the picture
 
 static bool Paused() { return pauseGui && sessLocal.guiActive == pauseGui; }
+static bool NoSave() { return !gameLocal.PlayerReady() || gameLocal.savegamesDisallowed() || gameLocal.quicksavesDisallowed(); }
 static bool InMenu() { return !sessLocal.mapSpawned || ( sessLocal.guiActive && !Paused() ); }
 static bool CanOpenMenu() { return !InMenu() && !gameLocal.inCinematic; }	// there Esc skips the scene instead
 
@@ -95,6 +96,9 @@ static void SetPaused( bool on ) {
 	soundSystem->SetPlayingSoundWorld( nullptr );
 	sessLocal.guiActive = pauseGui;
 }
+
+bool Port_IsPaused() { return Paused(); }
+void Port_Pause( bool on ) { SetPaused( on ); }
 
 void Port_SetMenuCursor( float x, float y ) {
 	if ( idUserInterface *gui = sessLocal.guiActive ) {
@@ -199,7 +203,7 @@ static int IdOf( const CInventoryItemPtr &item ) {
 }
 
 // The game shows other characters than Latin-1 with a font of its own; strings/LANGUAGE.map says which moved where. This moves them back.
-static std::string Text( const char *s ) {
+std::string Port_Text( const char *s ) {
 	static idStr language;
 	static byte original[256];
 	if ( language != cvarSystem->GetCVarString( "sys_lang" ) ) {
@@ -297,7 +301,7 @@ static void DescribeBag( idPlayer *p ) {
 		out += va( "I\t%d\t%d\t%d\t%d\t", IdOf( item ), group, flags, item->IsStackable() ? item->GetCount() : -1 );
 		std::string icon = Icon( item->GetIcon() );
 		if ( icon.empty() ) icon = group == 2 ? "guis/assets/hud/inventory_icons/key_plain_iron" : book ? "guis/assets/hud/inventory_icons/paper_icon" : NO_ICON;
-		out += icon + "\t" + Text( item->GetName() ) + "\t" + Text( item->GetName().c_str() + ( item->GetName()[0] == '#' ) ) + "\n";
+		out += icon + "\t" + Port_Text( item->GetName() ) + "\t" + Port_Text( item->GetName().c_str() + ( item->GetName()[0] == '#' ) ) + "\n";
 	} );
 	if ( p->m_WeaponCursor && p->m_WeaponCursor->GetCurrentCategory() ) {
 		CInventoryCategoryPtr weapons = p->m_WeaponCursor->GetCurrentCategory();
@@ -306,7 +310,7 @@ static void DescribeBag( idPlayer *p ) {
 			if ( !w || w->GetWeaponIndex() == 0 ) continue;
 			const int ammo = !w->IsEnabled() ? 0 : w->NeedsAmmo() ? w->GetAmmo() : -1;		// -1: needs none
 			out += va( "W\t%d\t%d\t%s\t", w->GetWeaponIndex(), ammo, w->GetWeaponName().c_str() );
-			out += Icon( w->GetIcon() ) + "\t" + Text( w->GetName() ) + "\n";
+			out += Icon( w->GetIcon() ) + "\t" + Port_Text( w->GetName() ) + "\n";
 		}
 	}
 	int gold = 0, jewels = 0, goods = 0;
@@ -314,7 +318,7 @@ static void DescribeBag( idPlayer *p ) {
 	out += va( "L\t%d\n", loot );
 	int kind;
 	if ( idEntity *e = InHands( kind ) )
-		out += "H\t" + Icon( e->spawnArgs.GetString( "inv_icon" ) ) + "\t" + Text( e->spawnArgs.GetString( "inv_name" ) ) + "\n";
+		out += "H\t" + Icon( e->spawnArgs.GetString( "inv_icon" ) ) + "\t" + Port_Text( e->spawnArgs.GetString( "inv_name" ) ) + "\n";
 	if ( out == bag ) return;
 	bag = out;
 	state[GS_BAG]++;
@@ -829,7 +833,7 @@ static void Look( idPlayer *p ) {
 	set( F_NO_ITEMS, immobile & EIM_ITEM_USE );
 	set( F_NO_FROB, immobile & EIM_FROB );
 	set( F_NO_HUD, !g_showHud.GetBool() );
-	set( F_NO_SAVE, !gameLocal.PlayerReady() || gameLocal.savegamesDisallowed() || gameLocal.quicksavesDisallowed() );
+	set( F_NO_SAVE, NoSave() );
 
 	if ( now >= nextSlow || now < nextSlow - 1000 ) {		// dearer questions ten times a second
 		nextSlow = now + 100;
@@ -888,8 +892,9 @@ void Port_UpdateControls() {
 		idWindow *field = sessLocal.guiActive ? static_cast<idUserInterfaceLocal *>( sessLocal.guiActive )->GetDesktop() : nullptr;
 		if ( field ) field = field->GetFocusedChild();
 		const bool typing = dynamic_cast<idEditWindow *>( field ) && field->Contains( sessLocal.guiActive->CursorX(), sessLocal.guiActive->CursorY() );
-		state[GS_FLAGS] = F_MENU | ( p ? F_MISSION : 0 ) | ( typing ? F_TYPING : 0 );
+		state[GS_FLAGS] = F_MENU | ( p ? F_MISSION : 0 ) | ( p && NoSave() ? F_NO_SAVE : 0 ) | ( typing ? F_TYPING : 0 );
 	}
+	state[GS_MENU] = Port_UpdateMenu();
 	std::lock_guard<std::mutex> l( stateLock );
 	memcpy( shared, state, sizeof( shared ) );
 	if ( sharedBag != bag ) sharedBag = bag;
@@ -898,6 +903,7 @@ void Port_UpdateControls() {
 void Port_GetState( int *out ) {
 	std::lock_guard<std::mutex> l( stateLock );
 	memcpy( out, shared, sizeof( shared ) );
+	if ( Port_Loading() ) out[GS_FLAGS] |= F_LOADING;		// the engine thread is busy with it and tells nothing itself
 }
 std::string Port_GetBag() {
 	std::lock_guard<std::mutex> l( stateLock );

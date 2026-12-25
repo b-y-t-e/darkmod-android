@@ -63,8 +63,9 @@ final class TouchOverlay extends View {
 		controls.updater = new Updater(context, new Updater.Screen() {
 			@Override public void updateChanged() { controls.touch(); }
 			@Override public boolean missionRunning() { return game.is(Game.MISSION); }
-			@Override public boolean updateInSight() { return controls.actions[Controls.UPDATE] != null; }
+			@Override public boolean updateInSight() { return controls.actions[Controls.UPDATE] != null || controls.menu.atHome(); }
 		});
+		controls.menu = new PhoneMenu(context, controls);
 		pad = new PadControls(controls);
 		painter = new Painter(context, controls);
 		tick();
@@ -76,6 +77,7 @@ final class TouchOverlay extends View {
 		boolean pictures = game.loading;
 		game.loading = false;
 		boolean changed = controls.update() || pictures;
+		controls.menu.update();
 		pad.update();
 		if (game.is(Game.PLAY) != playing) {		// the engine opened or closed a menu
 			releaseAll();
@@ -132,6 +134,7 @@ final class TouchOverlay extends View {
 		size = prefs.size;
 		left = prefs.left;
 		painter.place(getWidth(), getHeight(), cutLeft, cutRight);
+		controls.menu.place(cutLeft, cutRight);
 		invalidate();
 	}
 

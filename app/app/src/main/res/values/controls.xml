@@ -50,10 +50,7 @@
 	<string name="creep">creep</string>
 	<string name="walk">walk</string>
 	<string name="run">run</string>
-	<string name="game_menu">Game menu</string>
 	<string name="goals">Objectives</string>
-	<string name="quick_load">Quick load</string>
-	<string name="quick_save">Quick save</string>
 	<string name="controls">Controls</string>
 	<string name="tools">Tools</string>
 	<string name="potions">Potions</string>

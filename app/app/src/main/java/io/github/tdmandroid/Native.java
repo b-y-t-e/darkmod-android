@@ -25,6 +25,9 @@ final class Native {
 	static native void state(int[] out);
 	static native byte[] bag();
 	static native int[] picture(String name);
+	/** What the game's menu shows, see MenuState, and what the player chose in the app's one. */
+	static native byte[] menu();
+	static native void choose(byte[] what, byte[] with);
 	static native void hold(int what, boolean down);
 	static native void act(int what, int a, int b);
 	static native void move(float x, float y, int gait);

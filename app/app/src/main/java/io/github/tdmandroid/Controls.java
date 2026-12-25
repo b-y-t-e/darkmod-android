@@ -9,7 +9,7 @@ import java.util.List;
 /** The buttons: which ones make sense now, what they say and what they do. Fingers and the gamepad share them. */
 final class Controls {
 	static final int USE = 0, ATTACK = 1, BLOCK = 2, WEAPON = 3, CROUCH = 4, JUMP = 5, LEAN = 6, PAUSE = 7,
-		MENU = 8, GOALS = 9, LOAD = 10, SAVE = 11, GUIDE = 12, SLOT = 13, BAG = 17, ESC = 18, KEYBOARD = 19, HELP = 20, UPDATE = 21, COUNT = 22;	// SLOT to SLOT + 3 are the belt; the last four are shown in the game's menus
+		SLOT = 8, BAG = 12, ESC = 13, KEYBOARD = 14, HELP = 15, UPDATE = 16, COUNT = 17;	// SLOT to SLOT + 3 are the belt; the last four are shown in the game's menus
 	static final int LEFT = 1, RIGHT = 2, FORWARD = 3;		// leaning
 	static final int CLIMB = 250, REST = 120, TAP = 300, WHEEL_AFTER = 220, USE_AFTER = 450, STICKY = 150, WALL_STICKY = 500;
 
@@ -60,6 +60,7 @@ final class Controls {
 	final Prefs prefs;
 	Runnable showKeyboard;
 	Updater updater;
+	PhoneMenu menu;				// the app's own menu; while it is shown there are no buttons here
 	boolean padUsed;			// the gamepad was used last, not the screen
 	final Action[] actions = new Action[COUNT];
 	final Held[] held = new Held[COUNT];
@@ -73,7 +74,6 @@ final class Controls {
 	String selected = "";		// in the bag
 	final List<Cell> cells = new ArrayList<>();		// where things lie in the bag, filled by Painter
 	int armed;					// the mine or bomb in the hand, thrown with the attack button
-	int pauseChoice = SAVE;		// for the gamepad
 	String message = "";
 	long messageUntil;
 	private int lastWeapon, frob, frobItem, frobTarget, wall;
@@ -214,9 +214,12 @@ final class Controls {
 	private void decide() {
 		fillBelt();
 		Arrays.fill(actions, null);
+		if (menu != null && menu.shown()) return;
 		if (!game.is(Game.PLAY)) decideMenu();
 		if (game.is(Game.PLAY) && (game.is(Game.PAUSED) || !game.is(Game.WAITING | Game.DEAD))) {		// the app may be left while the thief is dying
-			if (game.is(Game.PAUSED)) decidePause();
+			if (game.is(Game.PAUSED)) {
+				if (guide) actions[PAUSE] = tap(image(R.drawable.g_x, null), () -> openGuide(false));
+			}
 			else if (game.is(Game.CINEMATIC)) actions[PAUSE] = tap(image(R.drawable.g_skip, text(R.string.skip)), this::escape);
 			else if (reading()) actions[PAUSE] = tap(image(R.drawable.g_x, text(R.string.close)), Game.DO_CLOSE, 0);
 			else if (bagOpen) actions[PAUSE] = tap(image(R.drawable.g_x, null), this::toggleBag);
@@ -246,6 +249,8 @@ final class Controls {
 			actions[PAUSE] = tap(image(R.drawable.g_x, null), () -> openGuide(false));
 			return;
 		}
+		if (game.is(Game.LOADING)) return;
+		if (menu.leading()) return;
 		actions[ESC] = tap(word("Esc"), this::escape);
 		actions[KEYBOARD] = tap(word("Abc"), showKeyboard);
 		actions[HELP] = tap(image(R.drawable.g_pad, null), () -> openGuide(true));
@@ -261,19 +266,6 @@ final class Controls {
 		Action a = image(0, null);
 		a.inside = s;
 		return a;
-	}
-
-	private void decidePause() {
-		actions[PAUSE] = guide ? tap(image(R.drawable.g_x, null), () -> openGuide(false)) : tap(image(R.drawable.g_x, null), Game.DO_PAUSE, 0);
-		if (guide) return;
-		actions[MENU] = tap(image(R.drawable.g_menu, text(R.string.game_menu)), () -> {
-			Native.act(Game.DO_PAUSE, 0, 0);
-			escape();
-		});
-		actions[GOALS] = tap(image(R.drawable.g_goals, text(R.string.goals)), Game.DO_OBJECTIVES, 0);
-		actions[LOAD] = tap(image(R.drawable.g_load, text(R.string.quick_load)), Game.DO_LOAD, 0);
-		actions[SAVE] = tap(image(R.drawable.g_save, text(R.string.quick_save)), this::save);
-		actions[GUIDE] = tap(image(R.drawable.g_pad, text(R.string.controls)), () -> openGuide(true));
 	}
 
 	/** Before a mission starts, and in some missions also later, the engine would refuse without a word. */
@@ -757,6 +749,7 @@ final class Controls {
 	/** Android's "back". Returns false when the game's menu should get it. */
 	boolean back() {
 		if (guide) openGuide(false);
+		else if (!game.is(Game.PLAY) && menu.lead(true)) return true;
 		else if (!game.is(Game.PLAY) || game.is(Game.CINEMATIC)) return false;
 		else if (wheel) { wheel = false; dirty = true; }
 		else if (bagOpen) toggleBag();

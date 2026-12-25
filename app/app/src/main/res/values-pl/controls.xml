@@ -50,10 +50,7 @@
 	<string name="creep">skradanie</string>
 	<string name="walk">chód</string>
 	<string name="run">bieg</string>
-	<string name="game_menu">Menu gry</string>
 	<string name="goals">Cele misji</string>
-	<string name="quick_load">Szybki odczyt</string>
-	<string name="quick_save">Szybki zapis</string>
 	<string name="controls">Sterowanie</string>
 	<string name="tools">Narzędzia</string>
 	<string name="potions">Mikstury</string>

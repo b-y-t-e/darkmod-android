@@ -30,7 +30,8 @@ import java.nio.file.Files;
 public class MainActivity extends Activity implements SurfaceHolder.Callback {
 	private static final long ENGINE_STACK = 64L << 20;	// desktop builds rely on a large main-thread stack
 	private static boolean engineStarted;
-	private boolean backTaken;
+	private boolean backTaken, menuKey;
+	private final java.util.Set<Integer> sent = new java.util.HashSet<>();		// keys pressed in the engine
 
 	private GameData data;
 	private PadState pad;
@@ -125,17 +126,22 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
 		frame.addView(view);
 		overlay = new TouchOverlay(this);
 		frame.addView(overlay);
+		frame.addView(overlay.controls.menu);
+		frame.addView(overlay.controls.menu.ways);
 		// lift the picture above the soft keyboard, but keep the middle in view: the save name
 		// is typed at 3/4 of the height, the console at half; TouchOverlay does it on older versions
 		if (android.os.Build.VERSION.SDK_INT >= 30)
 			frame.setOnApplyWindowInsetsListener((v, insets) -> {
 				int keyboard = insets.getInsets(WindowInsets.Type.ime()).bottom;
-				v.setTranslationY(-Math.max(0, keyboard - v.getHeight() * 0.2f));
+				v.setTranslationY(overlay.controls.menu.shown() ? 0 : -Math.max(0, keyboard - v.getHeight() * 0.2f));
 				return insets;
 			});
 		setContentView(frame);
+		overlay.requestFocus();
 		hideSystemBars();
 	}
+
+	void focusGame() { overlay.requestFocus(); }
 
 	@Override public void surfaceCreated(SurfaceHolder holder) {}
 
@@ -208,6 +214,14 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
 		boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
 		if (e.getAction() == KeyEvent.ACTION_MULTIPLE) return super.dispatchKeyEvent(e);
 		if ((e.isFromSource(InputDevice.SOURCE_GAMEPAD) || e.isFromSource(InputDevice.SOURCE_JOYSTICK)) && pad.key(e.getKeyCode() == KeyEvent.KEYCODE_BACK ? KeyEvent.KEYCODE_BUTTON_SELECT : e.getKeyCode(), down)) return true;		// some controllers call their Back button so
+		if (!down && sent.remove(e.getKeyCode())) {		// the engine got it pressed, so also released, whatever is shown now
+			Native.key(Keys.glfw(e.getKeyCode()), false);
+			return true;
+		}
+		if (overlay.controls.menu.shown() || menuKey && !down) {		// what it got pressed, it also gets released
+			menuKey = down;
+			return overlay.controls.menu.key(e) || super.dispatchKeyEvent(e);
+		}
 		if (e.getKeyCode() == KeyEvent.KEYCODE_BACK || e.getKeyCode() == KeyEvent.KEYCODE_ESCAPE) {
 			boolean card = overlay.controls.guide || overlay.controls.game.is(Game.PAUSED);		// the app's own; otherwise Esc of a real keyboard is the game's
 			if (down && e.getRepeatCount() == 0) backTaken = (card || e.getKeyCode() == KeyEvent.KEYCODE_BACK) && overlay.controls.back();
@@ -215,7 +229,10 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
 		}
 		int key = Keys.glfw(e.getKeyCode()), ch = e.getUnicodeChar();
 		if (key == 0 && ch < 32) return super.dispatchKeyEvent(e);
-		if (key != 0 && (e.getRepeatCount() == 0 || key == Keys.BACKSPACE)) Native.key(key, down);
+		if (key != 0 && (e.getRepeatCount() == 0 || key == Keys.BACKSPACE)) {
+			Native.key(key, down);
+			if (down) sent.add(e.getKeyCode());
+		}
 		if (down) Native.type(ch);
 		return true;
 	}

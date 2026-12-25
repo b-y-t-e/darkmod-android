@@ -14,14 +14,14 @@ final class Game {
 	static final int PLAY = 1, MENU = 2, PAUSED = 4, CINEMATIC = 8, WAITING = 16, DEAD = 32, READABLE = 64, MAP = 128, OBJECTIVES = 256, SPYGLASS = 512,
 		CROUCHED = 1 << 10, CLIMBING = 1 << 11, SWIMMING = 1 << 12, CLIMBABLE = 1 << 13, KNOCKOUT = 1 << 14, GUI = 1 << 15,
 		NO_WEAPONS = 1 << 16, NO_ITEMS = 1 << 17, NO_HUD = 1 << 18, NO_FROB = 1 << 20,
-		PAGES = 1 << 21, MISSION = 1 << 22, TYPING = 1 << 23, NO_SAVE = 1 << 24, ROPE = 1 << 25, NO_ATTACK = 1 << 26, NO_TURN = 1 << 27;
+		PAGES = 1 << 21, MISSION = 1 << 22, TYPING = 1 << 23, NO_SAVE = 1 << 24, ROPE = 1 << 25, NO_ATTACK = 1 << 26, NO_TURN = 1 << 27, LOADING = 1 << 28;
 	static final int NONE = 0, OPEN = 1, CLOSE = 2, KEY = 3, PICK = 4, LOCKED = 5, READ = 6, TAKE = 7, BODY = 8, LIGHT = 9, SNUFF = 10, PULL = 11, PRESS = 12, USE = 13, ITEM = 14, CLOSER = 15;
 	static final int HELD_BODY = 1, HELD_OBJECT = 2, HELD_USABLE = 3, HELD_FOOD = 4, HELD_LIGHT = 5, HELD_EQUIPPED = 6, HELD_UNLIT = 7;
 	static final int HOLD_ATTACK = 0, HOLD_BLOCK = 1, HOLD_JUMP = 2, HOLD_CROUCH = 3, HOLD_FROB = 4;
 	static final int DO_WEAPON = 0, DO_USE = 1, DO_DROP_ITEM = 2, DO_THROW = 3, DO_ITEM_DOWN = 4, DO_ITEM_UP = 5, DO_CROUCH = 6, DO_DIVE = 7, DO_LEAN = 8, DO_PAGE = 9, DO_CLOSE = 10,
 		DO_OBJECTIVES = 11, DO_DROP = 12, DO_EQUIP = 13, DO_SAVE = 14, DO_LOAD = 15, DO_PAUSE = 16, DO_SLOW = 17, DO_LAYOUT = 18,
 		DO_MENU_MOVE = 19, DO_MENU_STEP = 20, DO_MENU_SCROLL = 21, DO_DISTANCE = 22, DO_KEEP = 23, DO_AWAY = 24, DO_LET_GO = 25, DO_FROB = 26, DO_CALL_OFF = 27, DO_SUBTITLES = 28;
-	private static final int COUNT = 17;
+	private static final int COUNT = 18;
 
 	/** Something in the bag, or a weapon. */
 	static final class Item {
@@ -32,6 +32,7 @@ final class Game {
 	}
 
 	int flags, frob, frobItem, frobTarget, weapon, health, air, light, lean, wall, held, pick;
+	int menu;			// raised when Native.menu() has something new
 	final float[] frobRect = new float[4];		// left, top, right, bottom as parts of the screen
 	final List<Item> items = new ArrayList<>(), weapons = new ArrayList<>();
 	String heldIcon = "", heldName = "";
@@ -50,7 +51,7 @@ final class Game {
 		last = s;
 		flags = s[0]; frob = s[1]; frobItem = s[2];
 		for (int i = 0; i < 4; i++) frobRect[i] = s[3 + i] / 10000f;
-		weapon = s[7]; health = s[8]; air = s[9]; light = s[10]; lean = s[11]; wall = s[12]; held = s[13]; pick = s[15]; frobTarget = s[16];
+		weapon = s[7]; health = s[8]; air = s[9]; light = s[10]; lean = s[11]; wall = s[12]; held = s[13]; pick = s[15]; frobTarget = s[16]; menu = s[17];
 		if (s[14] != bagVersion) {
 			bagVersion = s[14];
 			readBag();
@@ -69,7 +70,7 @@ final class Game {
 	}
 
 	/** The spellings are the game's own, see its strings folder. */
-	private static Charset charset(String language) {
+	static Charset charset(String language) {
 		String name;
 		switch (language) {
 			case "polish": case "czech": case "slovak": case "hungarian": name = "ISO-8859-2"; break;

@@ -98,7 +98,10 @@ final class PadControls {
 
 	private void pressed(int b) {
 		final int does = work[b] = prefs.does[b];
-		if (c.guide) {
+		if (c.menu.shown()) {
+			c.menu.pad(b);
+			nextStep = SystemClock.uptimeMillis() + REPEAT_AFTER;
+		} else if (c.guide) {
 			boolean settings = c.guidePage == 2;
 			if (onPadPage() && c.padAsks) answer(b);
 			else if (onPadPage() && (b == UP || b == DOWN)) chooseKey(b == UP ? -1 : 1);
@@ -111,14 +114,12 @@ final class PadControls {
 			c.touch();
 		} else if (inMenu()) {
 			if (b == A || b == RT) Native.mouseButton(0, clicking = true);
-			else if (b == B || b == START) c.escape();
+			else if (b == B || b == START) { if (!c.menu.lead(b == B)) c.escape(); }
 			else if (b == Y) c.openGuide(true);
 			else if (b == X) { c.press(Controls.UPDATE); c.release(Controls.UPDATE, false); }
 			else if (step(b)) nextStep = SystemClock.uptimeMillis() + REPEAT_AFTER;
-		} else if (game.is(Game.PAUSED)) {
+		} else if (game.is(Game.PAUSED)) {		// its menu is about to appear
 			if (b == B || b == START) Native.act(Game.DO_PAUSE, 0, 0);
-			else if (b == LEFT || b == RIGHT) choose(b == LEFT ? -1 : 1);
-			else if (b == A) { c.press(c.pauseChoice); c.release(c.pauseChoice, false); }
 		} else if (c.anywhere()) {
 			if (b == A || b == RT || b == RB || b == START) Native.hold(Game.HOLD_ATTACK, starting = true);
 		} else if (c.reading()) {
@@ -230,9 +231,19 @@ final class PadControls {
 
 	private boolean down(int control) { return c.held[control] != null; }
 
-	private void choose(int step) {
-		c.pauseChoice = Controls.MENU + (c.pauseChoice - Controls.MENU + step + 5) % 5;
-		c.touch();
+	/** The app's own menu: the left stick works like the D-pad, the right one scrolls. */
+	private void phoneMenu() {
+		final long now = SystemClock.uptimeMillis();
+		float x = axes[0], y = axes[1];
+		boolean far = Math.hypot(x, y) > 0.55f, side = Math.abs(x) > Math.abs(y);
+		int way = !far ? -1 : side ? x < 0 ? LEFT : RIGHT : y < 0 ? UP : DOWN;
+		for (int b = UP; b <= LEFT; b++) if (down[b]) way = b;
+		if (far && !stepped || way >= 0 && now > nextStep) {
+			c.menu.pad(way);
+			nextStep = now + (far && !stepped ? REPEAT_AFTER : REPEAT);
+		}
+		stepped = far;
+		if (Math.abs(axes[3]) > 0.2f) c.menu.scroll(axes[3]);
 	}
 
 	/** Once per frame: the sticks. */
@@ -245,6 +256,12 @@ final class PadControls {
 			look(0, 0);
 		}
 		if (rawNow || !c.padUsed) return;
+		if (c.menu.shown()) {
+			move(0, 0, 0);
+			look(0, 0);
+			phoneMenu();
+			return;
+		}
 		if (inMenu()) {
 			move(0, 0, 0);
 			look(0, 0);
@@ -282,7 +299,6 @@ final class PadControls {
 				if (c.guide && c.guidePage == 2) guideStep(side ? x < 0 ? -1 : 1 : 0, side ? 0 : y < 0 ? -1 : 1);
 				else if (onPadPage() && !side && !c.padAsks) chooseKey(y < 0 ? -1 : 1);
 				else if (c.guide) { if (side && !c.padAsks) c.turnGuide(c.guidePage + (x < 0 ? -1 : 1)); }
-				else if (game.is(Game.PAUSED)) { if (side) choose(x < 0 ? -1 : 1); }
 				else if (c.bagOpen) c.select(side ? x < 0 ? -1 : 1 : 0, side ? 0 : y < 0 ? -1 : 1);
 			}
 			stepped = far;

@@ -123,12 +123,19 @@ JNI( void, state )( JNIEnv *env, jclass, jintArray out ) {
 	env->SetIntArrayRegion( out, 0, GS_COUNT, now );
 }
 // bytes, because the game does not use Unicode
-JNI( jbyteArray, bag )( JNIEnv *env, jclass ) {
-	const std::string s = Port_GetBag();
+static jbyteArray Bytes( JNIEnv *env, const std::string &s ) {
 	jbyteArray a = env->NewByteArray( (jsize)s.size() );
 	env->SetByteArrayRegion( a, 0, (jsize)s.size(), (const jbyte *)s.data() );
 	return a;
 }
+static std::string FromBytes( JNIEnv *env, jbyteArray a ) {
+	std::string s( env->GetArrayLength( a ), 0 );
+	env->GetByteArrayRegion( a, 0, (jsize)s.size(), (jbyte *)s.data() );
+	return s;
+}
+JNI( jbyteArray, bag )( JNIEnv *env, jclass ) { return Bytes( env, Port_GetBag() ); }
+JNI( jbyteArray, menu )( JNIEnv *env, jclass ) { return Bytes( env, Port_GetMenu() ); }
+JNI( void, choose )( JNIEnv *env, jclass, jbyteArray what, jbyteArray with ) { Port_Menu( FromBytes( env, what ), FromBytes( env, with ) ); }
 // width, height, pixels; null while loading, shorter than two when there is no such picture
 JNI( jintArray, picture )( JNIEnv *env, jclass, jstring name ) {
 	const char *c = env->GetStringUTFChars( name, nullptr );

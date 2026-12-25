@@ -87,6 +87,12 @@ static const Button *Under( const std::vector<Button> &all, float x, float y ) {
 	return best;
 }
 
+bool Menu_Dialog( idUserInterface *gui ) {
+	idWindow *desktop = static_cast<idUserInterfaceLocal *>( gui )->GetDesktop();
+	std::vector<Button> all;
+	return desktop && Collect( desktop, { 0, 0, 640, 480 }, all );
+}
+
 void Menu_Move( float dx, float dy ) {
 	idUserInterface *gui = sessLocal.guiActive;
 	const float wide = 480.0f * glConfig.vidWidth / Max( 1, glConfig.vidHeight );

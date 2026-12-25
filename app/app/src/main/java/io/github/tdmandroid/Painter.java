@@ -98,7 +98,6 @@ final class Painter {
 		}
 		put(Controls.LEAN, prefs.left ? w - right - 60 * u * spread : left + 60 * u * spread, h - 214 * u * spread, 58 * size);
 		put(Controls.PAUSE, w - right - 32 * u, 30 * u, 36);
-		for (int i = 0; i < 5; i++) put(Controls.MENU + i, w / 2f + (i - 2) * 90 * u, h * 0.42f, 66);
 		for (int i = 0; i < 3; i++) put(Controls.ESC + i, left + (40 + i * 48) * u, 25 * u, 36);
 		news.set(left + 16 * u, 52 * u, left + 232 * u, 98 * u);
 		float side = w / 2f / u - Math.max(left, right) / u - 112 * spread - 24 * size - 4;		// what the buttons leave for one half of the belt
@@ -163,6 +162,7 @@ final class Painter {
 		float step = Math.min(1, (now - lastDraw) / 130f);
 		lastDraw = now;
 		moving = false;
+		if (controls.menu.shown()) return false;
 		boolean play = game.is(Game.PLAY), paused = play && game.is(Game.PAUSED);
 		if (controls.guide || paused || controls.bagOpen) c.drawColor(0x9E040609);
 		if (controls.guide) {
@@ -176,7 +176,7 @@ final class Painter {
 		if (controls.bagOpen) drawBag(c, pad);
 		for (int id = 0; id < Controls.COUNT; id++) {
 			boolean belt = id >= Controls.SLOT && id <= Controls.BAG;
-			Controls.Action a = pad && !belt && id != Controls.UPDATE && !(paused && id != Controls.PAUSE) ? null : controls.actions[id];
+			Controls.Action a = pad && !belt && id != Controls.UPDATE ? null : controls.actions[id];
 			if (a != null) last[id] = a;
 			float target = a != null ? 1 : 0;
 			if (shown[id] != target) {
@@ -192,9 +192,8 @@ final class Painter {
 			if (a == null || !pad) continue;
 			if (belt && controls.bagOpen && id != Controls.BAG && !controls.pinning) continue;		// there the D-pad chooses in the bag
 			if (belt) key(c, id == Controls.BAG ? keyFor(PadControls.X) : ARROWS[id - Controls.SLOT], x[id], y[id] - r[id] - 10 * u, 10.5f, true);
-			else if (id == controls.pauseChoice) key(c, "A", x[id], y[id] + r[id] + 14 * u, 13, true);
 		}
-		if (pad && !play) drawMenuKeys(c);
+		if (pad && !play && !game.is(Game.LOADING)) drawMenuKeys(c);
 		if (stick) drawStick(c);
 		if (controls.wheel) drawWheel(c);
 		if (pad && play && !paused && !controls.wheel && !controls.bagOpen) drawPrompts(c);
@@ -230,7 +229,7 @@ final class Painter {
 		if (a == null) return;
 		boolean slot = id >= Controls.SLOT && id <= Controls.BAG;
 		Controls.Held held = controls.held[id];
-		boolean pressed = held != null, lit = a.lit || id >= Controls.MENU && id <= Controls.GUIDE && id == controls.pauseChoice && controls.padUsed;
+		boolean pressed = held != null, lit = a.lit;
 		Bitmap own = a.picture == null ? null : game.picture(a.picture);
 		boolean item = own != null, fig = !item && figure(a.image);
 		if (a.soft && !pressed) {
